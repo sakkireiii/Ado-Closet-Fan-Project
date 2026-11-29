@@ -38,7 +38,7 @@ Not sure where that lands for you? Search "12:00AM Toronto time" in your own tim
 ## What's inside
 
 - A daily song, the same for every Adomin
-- Hard mode: each clip plays once per round
+- Hard mode: each clip plays once. The first clip can be played twice, just in case the audio cuts off
 - Username + PIN to keep your streak, plus a leaderboard
 - An archive of previous songs
 - A share button for your result
