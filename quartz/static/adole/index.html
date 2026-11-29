@@ -74,17 +74,20 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .act a{color:var(--acc)}
 #acctNote{color:var(--o);margin-top:7px;font-size:.88rem}
 
-.promo{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:left}
-.promo h3{margin:0 0 6px;font:700 1.05rem var(--display)}
-.promo p{margin:0 0 0;color:var(--mute);font-size:.9rem;line-height:1.45}
-.promo a{color:var(--acc);font-weight:700}
-.migrate{
-  margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);
-  border-radius:12px;background:var(--panel);text-align:left
+.promo,.migrate{
+  border:1px solid var(--line);border-left:4px solid var(--acc);
+  border-radius:12px;text-align:left
 }
-.migrate h3{margin:0 0 6px;font:700 1.05rem var(--display)}
-.migrate p{margin:0 0 8px;color:var(--mute);font-size:.9rem;line-height:1.45}
-.migrate .btn{height:38px;padding:0 12px;font-size:.9rem;margin-top:4px}
+.promo{
+  margin-top:12px;padding:13px 14px 14px;background:var(--bg);
+  border-left-color:var(--o)
+}
+.promo h3,.migrate h3{margin:0 0 6px;font:700 1.05rem var(--display);letter-spacing:.02em}
+.promo p{margin:0;color:var(--mute);font-size:.9rem;line-height:1.5}
+.promo a{color:var(--acc);font-weight:700}
+.migrate{margin:0 0 12px;padding:13px 14px 14px;background:var(--panel)}
+.migrate p{margin:0 0 8px;color:var(--mute);font-size:.9rem;line-height:1.5}
+.migrate .btn{height:36px;padding:0 12px;font-size:.88rem;margin-top:2px}
 
 footer{max-width:560px;margin:18px auto 6px;text-align:center;color:var(--mute);font-size:.8rem;line-height:1.4}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(92vw,400px);padding:18px;max-height:85vh;overflow:auto}
@@ -97,7 +100,11 @@ dialog input:not([type=checkbox]){width:100%;height:44px;margin:4px 0 9px;backgr
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;text-align:center;margin:9px 0}
 .dot-done{color:var(--g);font-weight:700;margin-left:8px;font-size:.95em;line-height:1}
 .dot-hard{color:var(--o);font-weight:700;margin-left:4px;font-size:.95em;line-height:1}
-.leg{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mute);font-size:.78rem;line-height:1.45;text-align:left}
+.leg{
+  margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--line);
+  border-radius:12px;background:var(--bg);color:var(--mute);font-size:.78rem;line-height:1.55;text-align:left
+}
+.leg div{padding:2px 0}
 .leg b{color:var(--ink);font-weight:600}
 .stats b{display:block;font-size:1.55rem}.stats span{color:var(--mute);font-size:.8rem}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
@@ -287,10 +294,10 @@ function showJerryPromoIfNeeded(lossStreak) {
   if (lossStreak === 5) {
     box.hidden = false;
     box.innerHTML =
-      "<h3>Rough stretch?</h3>" +
-      "<p>Five misses in a row — if you have time, check " +
-      "<a href=\"" + JERRY_MASTER_LIST_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Jerry’s Master List</a> " +
-      "and go through her discography again.</p>";
+      "<h3>That was rough!</h3>" +
+      "<p>Five misses in a row... If you've got a bit of time, peek at " +
+      "<a href=\"" + JERRY_MASTER_LIST_URL + "\" target=\"_blank\" rel=\"noopener noreferrer\">Jerry's Master List</a> " +
+      "and run through her discography again. You got this!!</p>";
   } else {
     box.hidden = true;
     box.innerHTML = "";
@@ -470,7 +477,7 @@ function dayMeta(dayNum) {
 
   var order;
   if (CFG.frozenOrder && CFG.frozenOrder.length) {
-    // frozenOrder IS the cycle-0 calendar — do not shuffle it again
+    // frozenOrder IS the cycle-0 calendar
     if (cyc === 0) {
       order = pool;
     } else {
@@ -1159,12 +1166,12 @@ async function stats() {
       "</div>" +
       "<p style=\"text-align:center;color:var(--mute);margin:6px 0 0;font-size:.9rem\">Won " + me.won + " / " + me.played + "</p>" +
       '<div class="leg">' +
-      '<div><span class="dot-done">•</span> <b>green dot</b> — already finished today\'s Adole²</div>' +
-      '<div><span class="dot-hard">•</span> <b>orange/red dot</b> — hard mode today</div>' +
-      "<div><b>rec</b> — best daily win streak</div>" +
-      "<div><b>now</b> — current daily win streak</div>" +
-      "<div><b>1st</b> — current first-try win streak (0 if not solved in 1 guess)</div>" +
-      "<div><b>1st record</b> (above) — best first-try streak ever</div>" +
+      '<div><span class="dot-done">•</span> <b>green dot:</b> already played Adole² today</div>' +
+      '<div><span class="dot-hard">•</span> <b>orange dot:</b> hard mode today</div>' +
+      "<div><b>rec:</b> best daily win streak</div>" +
+      "<div><b>now:</b> current daily win streak</div>" +
+      "<div><b>1st:</b> current first-try win streak (reset to 0 if not solved in 1 guess)</div>" +
+      "<div><b>1st record</b> (above)<b>:</b> best first-try streak ever</div>" +
       "</div>" +
       "<h3 style=\"margin:12px 0 4px;font:600 1.1rem var(--display)\">Leaderboard</h3>" +
       (lbCacheHard.length
