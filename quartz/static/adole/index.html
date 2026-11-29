@@ -231,7 +231,7 @@ dialog input:not([type=checkbox]){width:100%;height:44px;margin:4px 0 9px;backgr
   <li>Skip to unlock the next, longer clip.</li>
   <li>Japanese, Romaji and English titles all count.</li>
   <li>Green is correct, orange shares a word, grey is wrong, black is skipped.</li>
-  <li>Hard mode: each clip plays once per round.</li>
+  <li>Hard mode: each clip plays once. The first clip can be played twice, in case the audio cuts off.</li>
  </ul>
  <button class="btn pri" data-close>Got it</button>
 </dialog>
@@ -246,7 +246,7 @@ dialog input:not([type=checkbox]){width:100%;height:44px;margin:4px 0 9px;backgr
 <dialog id="dSet">
  <h2>Settings</h2>
  <label class="sw">
-  <span>Hard mode<br><small style="color:var(--mute)">Locks once you start today's round</small></span>
+  <span>Hard mode<br><small style="color:var(--mute)">Locks after you play a clip. First clip: 2 plays. The rest: 1.</small></span>
   <input type="checkbox" id="hard" style="width:24px;height:24px">
  </label>
  <button class="btn" data-close>Close</button>
@@ -771,7 +771,7 @@ function render() {
 
   $("#rows").innerHTML = LEN.map(function (l, i) {
     var r = S.rows[i];
-    var lock = h && S.played[i] && !S.done;
+    var lock = h && !S.done && hardPlays(i) >= hardLimit(i);
     var hidden = i > cur ? ' style="visibility:hidden"' : "";
     var disabled = lock ? " disabled" : "";
     var curClass = i === cur && !S.done ? " cur" : "";
@@ -813,8 +813,16 @@ $("#rows").onclick = function (e) {
   if (b) play(+b.dataset.i);
 };
 
+function hardLimit(i) {
+  return i === 0 ? 2 : 1;
+}
+function hardPlays(i) {
+  var v = S.played[i];
+  if (v === true) return 1;
+  return Math.max(0, v | 0);
+}
 function play(i, forceRestart) {
-  if (!S.done && hard() && S.played[i] && forceRestart !== true) {
+  if (!S.done && hard() && hardPlays(i) >= hardLimit(i) && forceRestart !== true) {
     if (!(clipRow === i && (playingRow === i || clipPaused))) return;
   }
 
@@ -827,8 +835,8 @@ function play(i, forceRestart) {
     return;
   }
 
-  if (!S.done) {
-    S.played[i] = true;
+  if (!S.done && forceRestart !== true) {
+    S.played[i] = hardPlays(i) + 1;
     save();
     if (hard()) render();
   }
