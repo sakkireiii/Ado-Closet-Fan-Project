@@ -576,7 +576,6 @@ function updateLossStreak(won) {
 function showJerryPromoIfNeeded(lossStreak) {
   var box = $("#promoBox");
   if (!box) return;
-  if (location.search.indexOf("loss5") !== -1) lossStreak = 5;
   if (lossStreak === 5) {
     box.hidden = false;
     box.innerHTML =
