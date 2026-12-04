@@ -87,6 +87,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .len{color:var(--mute);font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums;min-width:2.2em}
 .len.cd{color:var(--acc);font-weight:700}
 #ctl{display:flex;gap:7px;margin-top:10px}
+#ctl[hidden]{display:none !important}
 .field{position:relative;flex:1;min-width:0}
 .field input{width:100%;height:46px;border-radius:11px;border:1px solid var(--line);background:var(--bg);
   color:var(--ink);padding:0 12px;font-family:var(--display);font-weight:600;font-size:1rem;
@@ -358,8 +359,17 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   box-shadow: inset 0 2px 5px rgba(0,0,0,.15);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn:disabled:hover,
+.btn:disabled:active,
+.btn.pri:disabled,
+.btn.pri:disabled:hover,
+.btn.pri:disabled:active {
+  opacity: .4;
   box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 </style>
@@ -698,10 +708,26 @@ async function rpc(fn, body) {
 }
 function showLogin() { $("#gameUI").style.display = "none"; $("#dLogin").showModal(); }
 function unlockGame() { $("#gameUI").style.display = ""; render(); if (!LS.getItem("adole_seen")) { $("#dInfo").showModal(); LS.setItem("adole_seen", "1"); } }
+async function lockIfAlreadyPlayed() {
+  var a = acct();
+  if (!a || !CFG.supa) return;
+  var st;
+  try { st = await rpc("adole_today_status", { p_username: a.u, p_pin: a.p }); }
+  catch (e) { return; }
+  var played = st && (st.played === true || st.played === "t" || st.played === 1);
+  if (!played) return;
+  if (S && S.no === NO && S.done && S.rows && S.rows.length && !S.remote) {
+    S.sent = true;
+    save();
+    return;
+  }
+  S = { no: NO, rows: [], played: [], done: true, sent: true, remote: true };
+  save();
+}
 $("#bLogin").onclick = async function () {
   var u = $("#loginU").value.trim().toLowerCase(); var p = $("#loginP").value; var err = $("#loginErr"); err.textContent = "";
   if (!u || !p) { err.textContent = "Please enter both username and PIN"; return; }
-  try { await rpc("adole_login", { p_username: u, p_pin: p }); LS.setItem("adole_acct", JSON.stringify({ u: u, p: p })); $("#dLogin").close(); unlockGame(); if (S.done) sendResult(); } catch (e) { err.textContent = e.message; }
+  try { await rpc("adole_login", { p_username: u, p_pin: p }); LS.setItem("adole_acct", JSON.stringify({ u: u, p: p })); await lockIfAlreadyPlayed(); $("#dLogin").close(); unlockGame(); if (S.done && !S.remote) sendResult(); } catch (e) { err.textContent = e.message; }
 };
 function parseNicoId(v) { if (!v) return null; var m = String(v).match(/(?:nicovideo\.jp\/watch\/)?((?:sm|nm|so)\d+)/i); return m ? m[1] : null; }
 function revealEmbedHtml(s, st) {
@@ -725,7 +751,7 @@ async function init() {
   try { audio.src = clipUrl(); audio.load(); } catch (e) {}
   if (!CFG.supa || !CFG.key) { unlockGame(); } else {
     var a = acct();
-    if (a) { try { await rpc("adole_login", { p_username: a.u, p_pin: a.p }); unlockGame(); } catch (e) { LS.removeItem("adole_acct"); showLogin(); } }
+    if (a) { try { await rpc("adole_login", { p_username: a.u, p_pin: a.p }); await lockIfAlreadyPlayed(); unlockGame(); } catch (e) { LS.removeItem("adole_acct"); showLogin(); } }
     else { showLogin(); }
   }
 }
@@ -750,11 +776,22 @@ function render() {
   $("#hard").disabled = S.rows.length > 0 || S.played.some(Boolean);
   $("#end").classList.toggle("gone", !S.done);
   if (S.done) {
-    var ok = S.rows.some(function (r) { return r.t === "g"; });
-    $("#endH").textContent = ok ? "Correct!" : "Not this time!";
-    $("#endT").textContent = (song.titles || []).join(" / ");
-    loadReveal();
-    showJerryPromoIfNeeded(S.lossStreak != null ? S.lossStreak : lossStreakGet());
+    var shareBtn = $("#bShare");
+    if (S.remote) {
+      $("#endH").textContent = "Already played";
+      $("#endT").textContent = (song.titles || []).join(" / ");
+      $("#acctNote").textContent = "This account already finished today's Adole², so this round stays closed.";
+      if (shareBtn) shareBtn.hidden = true;
+      loadReveal();
+      var pb0 = $("#promoBox"); if (pb0) { pb0.hidden = true; pb0.innerHTML = ""; }
+    } else {
+      var ok = S.rows.some(function (r) { return r.t === "g"; });
+      $("#endH").textContent = ok ? "Correct!" : "Not this time!";
+      $("#endT").textContent = (song.titles || []).join(" / ");
+      if (shareBtn) shareBtn.hidden = false;
+      loadReveal();
+      showJerryPromoIfNeeded(S.lossStreak != null ? S.lossStreak : lossStreakGet());
+    }
   } else { var pb = $("#promoBox"); if (pb) { pb.hidden = true; pb.innerHTML = ""; } }
   setPlayIcons();
 }
