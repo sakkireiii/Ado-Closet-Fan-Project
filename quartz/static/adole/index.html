@@ -278,9 +278,94 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   .brand h1{font-size:1.55rem}
   header{padding-bottom:4px}
 }
+
+#snowfall {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+}
+
+#toast {
+  z-index: 99;
+}
+
+
+.btn {
+  background: linear-gradient(
+    145deg,
+    var(--panel2) 0%,
+    var(--panel) 100%
+  );
+
+  border: 1px solid var(--line2);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.07),
+    0 2px 5px rgba(0,0,0,.12);
+
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease,
+    transform .15s ease;
+}
+
+.btn.pri {
+  background: linear-gradient(
+    135deg,
+    #0a7dab 0%,
+    #005f85 55%,
+    #00405c 100%
+  );
+
+  border: none;
+  color: #fff;
+
+  box-shadow: 0 3px 10px rgba(0,70,100,.28);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--acc);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.1),
+    0 3px 9px rgba(0,0,0,.16);
+}
+
+.btn.pri:hover:not(:disabled) {
+  background: linear-gradient(
+    135deg,
+    #1190bf 0%,
+    #007ba5 55%,
+    #005075 100%
+  );
+
+  border: none;
+  opacity: 1;
+  box-shadow: 0 4px 14px rgba(0,70,100,.35);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.15);
+}
+
+.btn:disabled {
+  box-shadow: none;
+}
+
 </style>
 </head>
 <body>
+<canvas id="snowfall" aria-hidden="true"></canvas>
 <svg style="display:none" aria-hidden="true">
  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
@@ -823,6 +908,192 @@ function validateSongs(list){var issues=[],maxClip=CFG.maxClip;list.forEach(func
 
 var _dl = document.getElementById("dLogin");
 if (_dl) _dl.addEventListener("cancel", function(e) { e.preventDefault(); });
+
+(function () {
+  var canvas = document.getElementById("snowfall");
+  if (!canvas) return;
+
+  var currentMonth = ymdInTZ(new Date(), TZ).m;
+  
+  if (currentMonth !== 11 && currentMonth !== 12) {
+    canvas.style.display = "none";
+    return;
+  }
+
+  var ctx = canvas.getContext("2d");
+
+  var flakes = [];
+  var width = 0;
+  var height = 0;
+  var lastTime = 0;
+  var frame = null;
+
+  var reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+  function random(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function createFlake(randomY) {
+    return {
+      x: random(0, width),
+      y: randomY ? random(0, height) : random(-30, -5),
+
+      size: random(2.5, 6),
+      speed: random(9, 25),
+      drift: random(-5, 5),
+
+      opacity: random(0.18, 0.48),
+      rotation: random(0, Math.PI * 2),
+      rotationSpeed: random(-0.3, 0.3),
+
+      phase: random(0, Math.PI * 2),
+      sway: random(3, 12)
+    };
+  }
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var count = Math.min(
+      65,
+      Math.max(25, Math.floor(width * height / 16000))
+    );
+
+    flakes = [];
+
+    for (var i = 0; i < count; i++) {
+      flakes.push(createFlake(true));
+    }
+
+    if (reducedMotion) draw();
+  }
+
+  function drawSnowflake(f) {
+    ctx.save();
+
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.rotation);
+
+    var light = document.documentElement.dataset.theme === "light";
+
+    ctx.strokeStyle = light
+      ? "rgba(85, 105, 135," + f.opacity + ")"
+      : "rgba(225, 237, 255," + f.opacity + ")";
+
+    ctx.lineWidth = 0.8;
+    ctx.lineCap = "round";
+
+    var r = f.size;
+
+    for (var i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate(i * Math.PI / 3);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(-r * 0.22, -r * 0.78);
+
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(r * 0.22, -r * 0.78);
+
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+
+    flakes.forEach(function (f) {
+      drawSnowflake(f);
+    });
+  }
+
+  function animate(time) {
+    if (document.hidden) {
+      frame = null;
+      return;
+    }
+
+    var delta = lastTime
+      ? Math.min((time - lastTime) / 1000, 0.05)
+      : 0;
+
+    lastTime = time;
+
+    flakes.forEach(function (f) {
+      f.y += f.speed * delta;
+
+      f.x += (
+        f.drift +
+        Math.sin(time / 1800 + f.phase) * f.sway
+      ) * delta;
+
+      f.rotation += f.rotationSpeed * delta;
+
+      if (f.y > height + 15) {
+        Object.assign(f, createFlake(false));
+      }
+
+      if (f.x < -15) f.x = width + 15;
+      if (f.x > width + 15) f.x = -15;
+    });
+
+    draw();
+
+    frame = requestAnimationFrame(animate);
+  }
+
+  function start() {
+    if (reducedMotion) {
+      draw();
+      return;
+    }
+
+    if (frame === null) {
+      lastTime = 0;
+      frame = requestAnimationFrame(animate);
+    }
+  }
+
+  function stop() {
+    if (frame !== null) {
+      cancelAnimationFrame(frame);
+      frame = null;
+    }
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      stop();
+    } else {
+      start();
+    }
+  });
+
+  window.addEventListener("resize", resize);
+
+  resize();
+  start();
+})();
 
 init();
 </script>
