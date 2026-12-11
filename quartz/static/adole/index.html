@@ -531,6 +531,12 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
     <span class="knob"></span>
    </label>
   </div>
+  <div class="set-row">
+   <div class="set-label">
+    <b>ギャル</b>
+   </div>
+   <button type="button" class="btn" id="bGyaru" style="height:34px;padding:0 14px;font-size:.85rem;font-weight:700;min-width:52px">OFF</button>
+  </div>
  </div>
 </dialog>
 
@@ -630,6 +636,35 @@ let timer = null, cdTimer = null, playingRow = -1, clipPaused = false, clipRemai
 let lbPage = 0, lbCache = [], lbMode = "all", lbCacheAll = [], lbCacheHard = [];
 const audio = new Audio();
 audio.preload = "auto";
+const gyaruAudio = new Audio("gyaru.mp3");
+gyaruAudio.preload = "auto";
+var GYARU = LS.getItem("adole_gyaru") === "1";
+var playToken = 0;
+function stopGyaru() {
+  gyaruAudio.onended = null;
+  try { gyaruAudio.pause(); gyaruAudio.currentTime = 0; } catch (e) {}
+}
+function pickGyaruMode() {
+  var r = Math.random();
+  if (r < 1 / 3) return "intro";
+  if (r < 2 / 3) return "outro";
+  return "both";
+}
+function playGyaruOnce(token, cb) {
+  var done = false, safety;
+  function finish() {
+    if (done) return; done = true;
+    gyaruAudio.onended = null; clearTimeout(safety);
+    if (token === playToken && cb) cb();
+  }
+  try {
+    gyaruAudio.pause(); gyaruAudio.currentTime = 0;
+    gyaruAudio.onended = finish;
+    var gp = gyaruAudio.play();
+    if (gp && gp.catch) gp.catch(finish);
+  } catch (e) { finish(); return; }
+  safety = setTimeout(finish, 1200);
+}
 const j = function (k) { try { return JSON.parse(LS.getItem(k)); } catch (e) { return null; } };
 const save = function () { LS.setItem("adole", JSON.stringify(S)); };
 const toast = function (t) { var e = $("#toast"); e.textContent = t; e.style.display = "block"; setTimeout(function () { e.style.display = "none"; }, 2200); };
@@ -678,13 +713,14 @@ function setPlayIcons() {
 }
 function stopCountdown() { clearInterval(cdTimer); cdTimer = null; playingRow = -1; }
 function stopClip() {
-  clearTimeout(timer); timer = null; stopCountdown();
+  playToken++;
+  clearTimeout(timer); timer = null; stopCountdown(); stopGyaru();
   try { audio.pause(); audio.currentTime = 0; } catch (e) {}
   clipPaused = false; clipRemainMs = 0; clipRow = -1;
   document.querySelectorAll(".len").forEach(function (el, i) { el.classList.remove("cd"); el.textContent = LEN[i] + "s"; });
   setPlayIcons();
 }
-function pauseClip() { if (clipRow < 0 || clipPaused) return; clearTimeout(timer); timer = null; clearInterval(cdTimer); cdTimer = null; try { audio.pause(); } catch (e) {} clipPaused = true; playingRow = -1; setPlayIcons(); }
+function pauseClip() { if (clipRow < 0 || clipPaused) return; playToken++; clearTimeout(timer); timer = null; clearInterval(cdTimer); cdTimer = null; stopGyaru(); try { audio.pause(); } catch (e) {} clipPaused = true; playingRow = -1; setPlayIcons(); }
 function resumeClip() { if (clipRow < 0 || !clipPaused) return; if (clipRemainMs <= 0) { play(clipRow, true); return; } clipPaused = false; playingRow = clipRow; var i = clipRow; var ms = clipRemainMs; setGenericMediaSession(); var p = audio.play(); if (p && p.catch) p.catch(function () { toast("Tap again to allow audio"); }); startCountdown(i, Math.ceil(ms / 1000)); timer = setTimeout(function () { stopClip(); setGenericMediaSession(); }, ms); setPlayIcons(); }
 function startCountdown(rowIndex, seconds) {
   stopCountdown(); playingRow = rowIndex; clipRow = rowIndex; clipPaused = false;
@@ -804,11 +840,27 @@ function play(i, forceRestart) {
   if (!forceRestart && clipRow === i && clipPaused) { resumeClip(); return; }
   if (!S.done && forceRestart !== true) { S.played[i] = hardPlays(i) + 1; save(); if (hard()) render(); }
   stopClip(); setGenericMediaSession();
+  playToken++; var myToken = playToken;
   var url = clipUrl(); var seconds = LEN[i]; clipRow = i; clipPaused = false; clipRemainMs = seconds * 1000;
-  var startPlay = function () {
+  var gyaruMode = GYARU ? pickGyaruMode() : "none";
+  var playReal = function () {
+    if (myToken !== playToken) return;
     setGenericMediaSession(); try { audio.currentTime = 0; } catch (e) {}
     var p = audio.play(); if (p && p.catch) p.catch(function () { toast("Tap again to allow audio"); });
-    startCountdown(i, seconds); timer = setTimeout(function () { stopClip(); setGenericMediaSession(); }, seconds * 1000); setPlayIcons();
+    startCountdown(i, seconds); setPlayIcons();
+    timer = setTimeout(function () {
+      if (myToken !== playToken) return;
+      try { audio.pause(); } catch (e) {}
+      if (gyaruMode === "outro" || gyaruMode === "both") {
+        playGyaruOnce(myToken, function () { stopClip(); setGenericMediaSession(); });
+      } else {
+        stopClip(); setGenericMediaSession();
+      }
+    }, seconds * 1000);
+  };
+  var startPlay = function () {
+    if (myToken !== playToken) return;
+    if (gyaruMode === "intro" || gyaruMode === "both") { playGyaruOnce(myToken, playReal); } else { playReal(); }
   };
   if (audio.src && audio.src.indexOf(url) !== -1 && audio.readyState >= 2) { startPlay(); return; }
   audio.onerror = function () { audio.onerror = null; toast("No clip available"); stopClip(); setPlayIcons(); };
@@ -851,6 +903,16 @@ $("#bShare").onclick = function () {
   (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast("Result copied"); }).catch(function () { prompt("Copy your result:", txt); });
 };
 $("#hard").onchange = function (e) { LS.setItem("adole_hard", e.target.checked ? "1" : "0"); render(); };
+var _bGyaru = $("#bGyaru");
+if (_bGyaru) {
+  _bGyaru.textContent = GYARU ? "ON" : "OFF";
+  _bGyaru.onclick = function () {
+    GYARU = !GYARU;
+    LS.setItem("adole_gyaru", GYARU ? "1" : "0");
+    _bGyaru.textContent = GYARU ? "ON" : "OFF";
+    if (!GYARU) stopGyaru();
+  };
+}
 document.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = function () { b.closest("dialog").close(); }; });
 $("#bInfo").onclick = function () { $("#dInfo").showModal(); };
 $("#bSet").onclick = function () { $("#dSet").showModal(); };
@@ -980,8 +1042,8 @@ if (_dl) _dl.addEventListener("cancel", function(e) { e.preventDefault(); });
       x: random(0, width),
       y: randomY ? random(0, height) : random(-30, -5),
 
-      size: random(2.5, 6),
-      speed: random(9, 25),
+      size: random(3.2, 7.5),
+      speed: random(11, 30),
       drift: random(-5, 5),
 
       opacity: random(0.18, 0.48),
@@ -1030,7 +1092,7 @@ if (_dl) _dl.addEventListener("cancel", function(e) { e.preventDefault(); });
       ? "rgba(85, 105, 135," + f.opacity + ")"
       : "rgba(225, 237, 255," + f.opacity + ")";
 
-    ctx.lineWidth = 0.8;
+    ctx.lineWidth = 1;
     ctx.lineCap = "round";
 
     var r = f.size;
