@@ -830,7 +830,7 @@ function render() {
     return '<div class="seg" style="flex:' + l + '"><i class="' + c + '"></i>' + l + "s</div>";
   }).join("");
   $("#ctl").hidden = S.done; setControlsEnabled(!S.done);
-  $("#hard").disabled = S.rows.length > 0 || S.played.some(Boolean);
+  $("#hard").disabled = hardModeLocked();
   $("#end").classList.toggle("gone", !S.done);
   if (S.done) {
     var shareBtn = $("#bShare");
@@ -855,11 +855,16 @@ function render() {
 $("#rows").onclick = function (e) { var b = e.target.closest(".play"); if (b) play(+b.dataset.i); };
 function hardLimit(i) { return i === 0 ? 2 : 1; }
 function hardPlays(i) { var v = S.played[i]; if (v === true) return 1; return Math.max(0, v | 0); }
+function hardModeLocked() {
+  if (S.rows.length > 0) return true;
+  for (var i = 0; i < LEN.length; i++) { if (hardPlays(i) >= hardLimit(i)) return true; }
+  return false;
+}
 function play(i, forceRestart) {
   if (!S.done && hard() && hardPlays(i) >= hardLimit(i) && forceRestart !== true) { if (!(clipRow === i && (playingRow === i || clipPaused))) return; }
   if (!forceRestart && clipRow === i && playingRow === i && !clipPaused) { pauseClip(); return; }
   if (!forceRestart && clipRow === i && clipPaused) { resumeClip(); return; }
-  if (!S.done && forceRestart !== true) { S.played[i] = hardPlays(i) + 1; save(); if (hard()) { render(); pushHardProgress(); } }
+  if (!S.done && forceRestart !== true) { S.played[i] = hardPlays(i) + 1; save(); render(); if (hard()) pushHardProgress(); }
   stopClip(); setGenericMediaSession();
   playToken++; var myToken = playToken;
   var url = clipUrl(); var seconds = LEN[i]; clipRow = i; clipPaused = false; clipRemainMs = seconds * 1000;
