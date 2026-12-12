@@ -760,10 +760,31 @@ async function lockIfAlreadyPlayed() {
   S = { no: NO, rows: [], played: [], done: true, sent: true, remote: true };
   save();
 }
+async function syncHardProgress() {
+  var a = acct();
+  if (!a || !CFG.supa || S.done) return;
+  try {
+    var remote = await rpc("adole_progress_get", { p_username: a.u, p_pin: a.p });
+    if (remote) {
+      $("#hard").checked = true;
+      var changed = false;
+      for (var i = 0; i < LEN.length; i++) {
+        var rv = Math.max(0, (remote[i] | 0));
+        if (rv > hardPlays(i)) { S.played[i] = rv; changed = true; }
+      }
+      if (changed) save();
+    }
+  } catch (e) {}
+}
+function pushHardProgress() {
+  var a = acct();
+  if (!a || !CFG.supa || !hard()) return;
+  rpc("adole_progress_save", { p_username: a.u, p_pin: a.p, p_played: S.played }).catch(function () {});
+}
 $("#bLogin").onclick = async function () {
   var u = $("#loginU").value.trim().toLowerCase(); var p = $("#loginP").value; var err = $("#loginErr"); err.textContent = "";
   if (!u || !p) { err.textContent = "Please enter both username and PIN"; return; }
-  try { await rpc("adole_login", { p_username: u, p_pin: p }); LS.setItem("adole_acct", JSON.stringify({ u: u, p: p })); await lockIfAlreadyPlayed(); $("#dLogin").close(); unlockGame(); if (S.done && !S.remote) sendResult(); } catch (e) { err.textContent = e.message; }
+  try { await rpc("adole_login", { p_username: u, p_pin: p }); LS.setItem("adole_acct", JSON.stringify({ u: u, p: p })); await lockIfAlreadyPlayed(); await syncHardProgress(); $("#dLogin").close(); unlockGame(); if (S.done && !S.remote) sendResult(); } catch (e) { err.textContent = e.message; }
 };
 function parseNicoId(v) { if (!v) return null; var m = String(v).match(/(?:nicovideo\.jp\/watch\/)?((?:sm|nm|so)\d+)/i); return m ? m[1] : null; }
 function revealEmbedHtml(s, st) {
@@ -787,7 +808,7 @@ async function init() {
   try { audio.src = clipUrl(); audio.load(); } catch (e) {}
   if (!CFG.supa || !CFG.key) { unlockGame(); } else {
     var a = acct();
-    if (a) { try { await rpc("adole_login", { p_username: a.u, p_pin: a.p }); await lockIfAlreadyPlayed(); unlockGame(); } catch (e) { LS.removeItem("adole_acct"); showLogin(); } }
+    if (a) { try { await rpc("adole_login", { p_username: a.u, p_pin: a.p }); await lockIfAlreadyPlayed(); await syncHardProgress(); unlockGame(); } catch (e) { LS.removeItem("adole_acct"); showLogin(); } }
     else { showLogin(); }
   }
 }
@@ -838,7 +859,7 @@ function play(i, forceRestart) {
   if (!S.done && hard() && hardPlays(i) >= hardLimit(i) && forceRestart !== true) { if (!(clipRow === i && (playingRow === i || clipPaused))) return; }
   if (!forceRestart && clipRow === i && playingRow === i && !clipPaused) { pauseClip(); return; }
   if (!forceRestart && clipRow === i && clipPaused) { resumeClip(); return; }
-  if (!S.done && forceRestart !== true) { S.played[i] = hardPlays(i) + 1; save(); if (hard()) render(); }
+  if (!S.done && forceRestart !== true) { S.played[i] = hardPlays(i) + 1; save(); if (hard()) { render(); pushHardProgress(); } }
   stopClip(); setGenericMediaSession();
   playToken++; var myToken = playToken;
   var url = clipUrl(); var seconds = LEN[i]; clipRow = i; clipPaused = false; clipRemainMs = seconds * 1000;
