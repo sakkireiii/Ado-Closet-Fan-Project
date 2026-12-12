@@ -2418,5 +2418,15 @@
     "yt": null,
     "nico": null,
     "start": 0
+  },
+      {
+    "id": "bad-apple",
+    "titles": ["Bad Apple!!"],
+    "duration": null,
+    "starts": [0],
+    "audio": "clips/bad-apple",
+    "yt": null,
+    "nico": null,
+    "start": 0
   }
    ]
