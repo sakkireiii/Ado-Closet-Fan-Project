@@ -129,6 +129,19 @@ html.badapple .len:not(.cd){color:#fff;mix-blend-mode:difference}
 .migrate p,.promo p{margin:0 0 8px;color:var(--mute);font-size:.88rem;line-height:1.5}
 .promo a{color:var(--acc);font-weight:700}
 .migrate .btn{height:36px;padding:0 12px;font-size:.85rem;margin-top:4px}
+.notice-banner{position:relative;margin:0 0 12px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 20px #0004;
+  transform:translateY(-130%);opacity:0;
+  transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .3s ease}
+.notice-banner.notice-show{transform:translateY(0);opacity:1}
+.notice-bar{position:absolute;top:0;left:0;right:0;height:3px;background:var(--line);overflow:hidden}
+.notice-bar span{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left;transform:scaleX(1)}
+.notice-x{position:absolute;top:10px;right:10px;width:26px;height:26px;font-size:.7rem}
+.notice-body{display:flex;gap:12px;align-items:flex-start;padding:16px 40px 16px 16px}
+.notice-icon{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:var(--panel2)}
+.notice-text{min-width:0}
+.notice-title{font:700 1.05rem var(--display);letter-spacing:.02em;color:var(--acc);margin-bottom:4px}
+.notice-msg{font:500 .9rem/1.45 var(--ui);color:var(--ink)}
 footer{max-width:560px;margin:20px auto 8px;text-align:center;color:var(--mute);font-size:.78rem;line-height:1.5}
 footer p{margin:0 0 4px}
 footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
@@ -410,6 +423,18 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
  </div>
 </header>
 
+<div id="noticeBanner" class="notice-banner" hidden>
+ <div class="notice-bar"><span id="noticeBarFill"></span></div>
+ <button type="button" class="d-xbtn notice-x" id="noticeClose" aria-label="Close notice">✕</button>
+ <div class="notice-body">
+  <img class="notice-icon" id="noticeIcon" src="" alt="">
+  <div class="notice-text">
+   <div class="notice-title" id="noticeTitle"></div>
+   <div class="notice-msg" id="noticeMsg"></div>
+  </div>
+ </div>
+</div>
+
 <div id="migrateBox" class="migrate" hidden>
  <h3>Adole² moved</h3>
  <p>This is the new main link: <b>adole2.pages.dev</b>. The old Ado-Closet path still works, but use this one going forward.</p>
@@ -613,6 +638,43 @@ function showJerryPromoIfNeeded(lossStreak) {
     box.hidden = true;
     box.innerHTML = "";
   }
+}
+var NOTICES = [
+  { id: "badapple-launch", title: "Notice", message: "Bad Apple!! theme is now available! It's still in beta, so give it a try in Settings. <3", icon: "notice/rose.png", duration: 6000 }
+];
+var noticeTimer = null;
+function maybeShowNotice(me) {
+  if (me && (me.played == null || me.played === 0)) return;
+  var n = NOTICES.find(function (x) { return !LS.getItem("adole_notice_seen_" + x.id); });
+  if (!n) return;
+  LS.setItem("adole_notice_seen_" + n.id, "1");
+  showNotice(n);
+}
+function showNotice(n) {
+  var box = $("#noticeBanner"); if (!box) return;
+  $("#noticeTitle").textContent = n.title || "Notice";
+  $("#noticeMsg").textContent = n.message || "";
+  var img = $("#noticeIcon");
+  if (n.icon) { img.src = n.icon; img.style.display = ""; } else { img.style.display = "none"; }
+  box.hidden = false;
+  box.classList.remove("notice-show");
+  var fill = $("#noticeBarFill");
+  fill.style.transition = "none"; fill.style.transform = "scaleX(1)";
+  void box.offsetWidth;
+  requestAnimationFrame(function () {
+    box.classList.add("notice-show");
+    var dur = n.duration || 6000;
+    fill.style.transition = "transform " + dur + "ms linear";
+    fill.style.transform = "scaleX(0)";
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(dismissNotice, dur);
+  });
+}
+function dismissNotice() {
+  clearTimeout(noticeTimer); noticeTimer = null;
+  var box = $("#noticeBanner"); if (!box || box.hidden) return;
+  box.classList.remove("notice-show");
+  setTimeout(function () { box.hidden = true; }, 400);
 }
 var MIGRATE_KEY = "adole_migrate_notice_v1";
 function showMigrateNoticeIfNeeded() {
@@ -840,7 +902,13 @@ function pushHardProgress() {
 $("#bLogin").onclick = async function () {
   var u = $("#loginU").value.trim().toLowerCase(); var p = $("#loginP").value; var err = $("#loginErr"); err.textContent = "";
   if (!u || !p) { err.textContent = "Please enter both username and PIN"; return; }
-  try { await rpc("adole_login", { p_username: u, p_pin: p }); LS.setItem("adole_acct", JSON.stringify({ u: u, p: p })); await lockIfAlreadyPlayed(); await syncHardProgress(); $("#dLogin").close(); unlockGame(); if (S.done && !S.remote) sendResult(); } catch (e) { err.textContent = e.message; }
+  try {
+    var me1 = await rpc("adole_login", { p_username: u, p_pin: p });
+    LS.setItem("adole_acct", JSON.stringify({ u: u, p: p }));
+    await lockIfAlreadyPlayed(); await syncHardProgress(); $("#dLogin").close(); unlockGame();
+    if (S.done && !S.remote) sendResult();
+    maybeShowNotice(me1);
+  } catch (e) { err.textContent = e.message; }
 };
 function parseNicoId(v) { if (!v) return null; var m = String(v).match(/(?:nicovideo\.jp\/watch\/)?((?:sm|nm|so)\d+)/i); return m ? m[1] : null; }
 function revealEmbedHtml(s, st) {
@@ -886,7 +954,13 @@ async function init() {
   try { audio.src = clipUrl(); audio.load(); } catch (e) {}
   if (!CFG.supa || !CFG.key) { unlockGame(); } else {
     var a = acct();
-    if (a) { try { await rpc("adole_login", { p_username: a.u, p_pin: a.p }); await lockIfAlreadyPlayed(); await syncHardProgress(); unlockGame(); } catch (e) { LS.removeItem("adole_acct"); showLogin(); } }
+    if (a) {
+      try {
+        var me0 = await rpc("adole_login", { p_username: a.u, p_pin: a.p });
+        await lockIfAlreadyPlayed(); await syncHardProgress(); unlockGame();
+        maybeShowNotice(me0);
+      } catch (e) { LS.removeItem("adole_acct"); showLogin(); }
+    }
     else { showLogin(); }
   }
 }
@@ -1043,6 +1117,7 @@ if (_bGyaru) {
   };
 }
 document.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = function () { b.closest("dialog").close(); }; });
+var _noticeClose = $("#noticeClose"); if (_noticeClose) _noticeClose.onclick = dismissNotice;
 $("#bInfo").onclick = function () { $("#dInfo").showModal(); };
 $("#bSet").onclick = function () { $("#dSet").showModal(); };
 var bMig = $("#bMigrateOk"); if (bMig) bMig.onclick = dismissMigrateNotice;
