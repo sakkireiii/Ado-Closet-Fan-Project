@@ -28,12 +28,14 @@
   --ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --display:"Shippori Mincho",serif;
   --font-user:"Manrope",sans-serif;
-  --font-num:"Space Grotesk",monospace,sans-serif}
+  --font-num:"Space Grotesk",monospace,sans-serif;
+  --split:linear-gradient(to right,#000 50%,#fff 50%)}
 [data-theme=light]{color-scheme:light;
   --bg:#f0edf5;--panel:#fff;--panel2:#f7f5fb;--line:#dcd7e3;--line2:#c5bed4;
   --ink:#1c1a22;--mute:#6b6577;--faint:#ccc7d9;
   --acc:#00688f;--on:#fff;
-  --x:#9a95a6;--sk:#25222c;--skt:#c9c5d2}
+  --x:#9a95a6;--sk:#25222c;--skt:#c9c5d2;
+  --split:linear-gradient(to right,#fff 50%,#000 50%)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);
@@ -47,6 +49,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .brand h1{margin:0;font:800 1.9rem/1 var(--display);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand p{margin:3px 0 0;color:var(--mute);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand b{color:var(--ink);font-weight:700;margin-right:5px}
+html.badapple body{background:var(--split)}
+html.badapple .brand h1,html.badapple .brand p,html.badapple .brand b{color:#fff;mix-blend-mode:difference}
+html.badapple footer p{color:#fff;mix-blend-mode:difference}
+html.badapple footer strong{color:inherit}
+html.badapple .card{background:var(--split)}
+html.badapple .seg{color:#fff;mix-blend-mode:difference}
+html.badapple .result h2{color:#fff;mix-blend-mode:difference}
+html.badapple .result p#endT{color:#fff;mix-blend-mode:difference}
+html.badapple .len:not(.cd){color:#fff;mix-blend-mode:difference}
+.set-kicker{display:block;font:700 .72rem var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin-bottom:3px}
 .tools{display:flex;gap:5px;flex-shrink:0}
 .ic{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;
   background:var(--panel);border:1px solid var(--line);border-radius:11px;line-height:0;
@@ -286,13 +298,8 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
   opacity: 1;
-}
-
-.wrap {
-  position: relative;
-  z-index: 1;
 }
 
 #toast {
@@ -531,6 +538,14 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
     <span class="knob"></span>
    </label>
   </div>
+    <div class="set-row">
+   <div class="set-label">
+    <span class="set-kicker">Theme 【beta】</span>
+    <b>Bad Apple!!</b>
+    <small>A simple black &amp; white split background, inspired by the song.</small>
+   </div>
+   <button type="button" class="btn" id="bBadApple" style="height:34px;padding:0 14px;font-size:.85rem;font-weight:700;min-width:52px">OFF</button>
+  </div>
   <div class="set-row">
    <div class="set-label">
     <b>ギャル</b>
@@ -640,6 +655,36 @@ const gyaruAudio = new Audio("gyaru.mp3");
 gyaruAudio.preload = "auto";
 var GYARU = LS.getItem("adole_gyaru") === "1";
 var playToken = 0;
+const badappleAudio = new Audio("bad apple.mp3");
+badappleAudio.preload = "auto";
+badappleAudio.loop = true;
+function maybeStartBadAppleMusic() {
+  if (!BADAPPLE || !S || !S.done) return;
+  if (badappleAudio.paused) {
+    var p = badappleAudio.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+}
+function pauseBadAppleMusic() {
+  try { badappleAudio.pause(); } catch (e) {}
+}
+function stopBadAppleMusic() {
+  try { badappleAudio.pause(); badappleAudio.currentTime = 0; } catch (e) {}
+}
+var ytApiLoading = false, ytPendingMount = null;
+function ensureYTApi(cb) {
+  if (window.YT && window.YT.Player) { cb(); return; }
+  ytPendingMount = cb;
+  if (ytApiLoading) return;
+  ytApiLoading = true;
+  var tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+  window.onYouTubeIframeAPIReady = function () {
+    if (ytPendingMount) { var fn = ytPendingMount; ytPendingMount = null; fn(); }
+  };
+}
+var ytRevealPlayer = null;
 function stopGyaru() {
   gyaruAudio.onended = null;
   try { gyaruAudio.pause(); gyaruAudio.currentTime = 0; } catch (e) {}
@@ -794,7 +839,29 @@ function revealEmbedHtml(s, st) {
   if (s.embed) { return '<iframe src="' + esc(s.embed) + '" title="Reveal" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; }
   return '<div style="display:grid;place-items:center;height:100%;color:var(--mute);padding:16px;text-align:center">No embed available for this song.</div>';
 }
-function loadReveal() { $("#reveal").innerHTML = revealEmbedHtml(song, startSec); }
+function loadReveal() {
+  var s = song, st = startSec;
+  if (s && s.yt) {
+    $("#reveal").innerHTML = '<div id="ytReveal" style="width:100%;height:100%"></div>';
+    var start = st != null ? Number(st) : (s.start ? Number(s.start) : 0);
+    ensureYTApi(function () {
+      try {
+        ytRevealPlayer = new YT.Player("ytReveal", {
+          videoId: s.yt,
+          playerVars: { rel: 0, modestbranding: 1, playsinline: 1, start: start },
+          events: {
+            onStateChange: function (e) {
+              if (e.data === 1) { pauseBadAppleMusic(); }
+              else if (e.data === 2 || e.data === 0) { maybeStartBadAppleMusic(); }
+            }
+          }
+        });
+      } catch (e) {}
+    });
+    return;
+  }
+  $("#reveal").innerHTML = revealEmbedHtml(s, st);
+}
 async function init() {
   themeBtn(); setGenericMediaSession(); showMigrateNoticeIfNeeded();
   SONGS = await (await fetch("songs.json")).json();
@@ -849,6 +916,7 @@ function render() {
       loadReveal();
       showJerryPromoIfNeeded(S.lossStreak != null ? S.lossStreak : lossStreakGet());
     }
+    maybeStartBadAppleMusic();
   } else { var pb = $("#promoBox"); if (pb) { pb.hidden = true; pb.innerHTML = ""; } }
   setPlayIcons();
 }
@@ -878,9 +946,9 @@ function play(i, forceRestart) {
       if (myToken !== playToken) return;
       try { audio.pause(); } catch (e) {}
       if (gyaruMode === "outro" || gyaruMode === "both") {
-        playGyaruOnce(myToken, function () { stopClip(); setGenericMediaSession(); });
+        playGyaruOnce(myToken, function () { stopClip(); setGenericMediaSession(); maybeStartBadAppleMusic(); });
       } else {
-        stopClip(); setGenericMediaSession();
+        stopClip(); setGenericMediaSession(); maybeStartBadAppleMusic();
       }
     }, seconds * 1000);
   };
@@ -929,6 +997,19 @@ $("#bShare").onclick = function () {
   (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast("Result copied"); }).catch(function () { prompt("Copy your result:", txt); });
 };
 $("#hard").onchange = function (e) { LS.setItem("adole_hard", e.target.checked ? "1" : "0"); render(); };
+var BADAPPLE = LS.getItem("adole_badapple") === "1";
+document.documentElement.classList.toggle("badapple", BADAPPLE);
+var _bBadApple = $("#bBadApple");
+if (_bBadApple) {
+  _bBadApple.textContent = BADAPPLE ? "ON" : "OFF";
+  _bBadApple.onclick = function () {
+    BADAPPLE = !BADAPPLE;
+    LS.setItem("adole_badapple", BADAPPLE ? "1" : "0");
+    _bBadApple.textContent = BADAPPLE ? "ON" : "OFF";
+    document.documentElement.classList.toggle("badapple", BADAPPLE);
+    if (BADAPPLE) { maybeStartBadAppleMusic(); } else { stopBadAppleMusic(); }
+  };
+}
 var _bGyaru = $("#bGyaru");
 if (_bGyaru) {
   _bGyaru.textContent = GYARU ? "ON" : "OFF";
