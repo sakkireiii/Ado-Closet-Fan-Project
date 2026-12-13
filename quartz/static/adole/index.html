@@ -394,6 +394,8 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor"/></symbol>
  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z" fill="currentColor"/><path d="M19 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+ <symbol id="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></symbol>
+ <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16 9l5 6M21 9l-5 6"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -544,7 +546,10 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
     <b>Bad Apple!!</b>
     <small>A simple black &amp; white split background, inspired by the song.</small>
    </div>
-   <button type="button" class="btn" id="bBadApple" style="height:34px;padding:0 14px;font-size:.85rem;font-weight:700;min-width:52px">OFF</button>
+   <div style="display:flex;gap:6px;align-items:center;flex:none">
+    <button type="button" class="ic" id="bBadAppleMute" aria-label="Mute Bad Apple music" title="Mute music" style="width:34px;height:34px;border-radius:9px"><svg class="i" style="width:16px;height:16px"><use href="#i-vol"/></svg></button>
+    <button type="button" class="btn" id="bBadApple" style="height:34px;padding:0 14px;font-size:.85rem;font-weight:700;min-width:52px">OFF</button>
+   </div>
   </div>
   <div class="set-row">
    <div class="set-label">
@@ -658,12 +663,18 @@ var playToken = 0;
 const badappleAudio = new Audio("bad apple.mp3");
 badappleAudio.preload = "auto";
 badappleAudio.loop = true;
+var BADAPPLE_MUTED = LS.getItem("adole_badapple_muted") === "1";
 function maybeStartBadAppleMusic() {
-  if (!BADAPPLE || !S || !S.done) return;
+  if (!BADAPPLE || BADAPPLE_MUTED || !S || !S.done) return;
   if (badappleAudio.paused) {
     var p = badappleAudio.play();
     if (p && p.catch) p.catch(function () {});
   }
+}
+function setBadAppleMuteIcon() {
+  var b = $("#bBadAppleMute");
+  if (!b) return;
+  b.innerHTML = '<svg class="i" style="width:16px;height:16px"><use href="#i-' + (BADAPPLE_MUTED ? "mute" : "vol") + '"/></svg>';
 }
 function pauseBadAppleMusic() {
   try { badappleAudio.pause(); } catch (e) {}
@@ -929,6 +940,7 @@ function hardModeLocked() {
   return false;
 }
 function play(i, forceRestart) {
+  pauseBadAppleMusic();
   if (!S.done && hard() && hardPlays(i) >= hardLimit(i) && forceRestart !== true) { if (!(clipRow === i && (playingRow === i || clipPaused))) return; }
   if (!forceRestart && clipRow === i && playingRow === i && !clipPaused) { pauseClip(); return; }
   if (!forceRestart && clipRow === i && clipPaused) { resumeClip(); return; }
@@ -1008,6 +1020,16 @@ if (_bBadApple) {
     _bBadApple.textContent = BADAPPLE ? "ON" : "OFF";
     document.documentElement.classList.toggle("badapple", BADAPPLE);
     if (BADAPPLE) { maybeStartBadAppleMusic(); } else { stopBadAppleMusic(); }
+  };
+}
+setBadAppleMuteIcon();
+var _bBadAppleMute = $("#bBadAppleMute");
+if (_bBadAppleMute) {
+  _bBadAppleMute.onclick = function () {
+    BADAPPLE_MUTED = !BADAPPLE_MUTED;
+    LS.setItem("adole_badapple_muted", BADAPPLE_MUTED ? "1" : "0");
+    setBadAppleMuteIcon();
+    if (BADAPPLE_MUTED) { pauseBadAppleMusic(); } else { maybeStartBadAppleMusic(); }
   };
 }
 var _bGyaru = $("#bGyaru");
