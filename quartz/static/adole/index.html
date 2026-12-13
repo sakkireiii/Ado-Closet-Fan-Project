@@ -645,8 +645,10 @@ var NOTICES = [
 var noticeTimer = null;
 var noticeQueue = [];
 var noticeActive = false;
+var noticePreviewMode = new URLSearchParams(location.search).has("noticePreview");
 
 function maybeShowNotice(me) {
+  if (noticePreviewMode) return;
   if (me && (me.played == null || me.played === 0)) return;
   NOTICES.forEach(function (n) {
     if (!LS.getItem("adole_notice_seen_" + n.id) && !noticeQueue.some(function (x) { return x.id === n.id; })) {
@@ -659,7 +661,7 @@ function maybeShowNotice(me) {
 function showNextNotice() {
   if (noticeActive || !noticeQueue.length) return;
   var n = noticeQueue.shift();
-  LS.setItem("adole_notice_seen_" + n.id, "1");
+  if (!noticePreviewMode) LS.setItem("adole_notice_seen_" + n.id, "1");
   showNotice(n);
 }
 function showNotice(n) {
@@ -961,10 +963,10 @@ function loadReveal() {
 async function init() {
   themeBtn(); setGenericMediaSession(); showMigrateNoticeIfNeeded();
 
-  if (new URLSearchParams(location.search).has("noticePreview")) {
-    noticeQueue = NOTICES.slice();
+  if (noticePreviewMode) {
+  noticeQueue = NOTICES.slice();
   showNextNotice();
-  }
+}
   SONGS = await (await fetch("songs.json")).json();
   if (!Array.isArray(SONGS) || !SONGS.length) { toast("songs.json is empty"); return; }
   try { CFG.frozenOrder = await (await fetch("frozenOrder.json")).json(); } catch (e) { CFG.frozenOrder = null; }
