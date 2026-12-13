@@ -943,6 +943,10 @@ function loadReveal() {
 }
 async function init() {
   themeBtn(); setGenericMediaSession(); showMigrateNoticeIfNeeded();
+
+  if (new URLSearchParams(location.search).has("noticePreview")) {
+    showNotice(NOTICES[0]);
+  }
   SONGS = await (await fetch("songs.json")).json();
   if (!Array.isArray(SONGS) || !SONGS.length) { toast("songs.json is empty"); return; }
   try { CFG.frozenOrder = await (await fetch("frozenOrder.json")).json(); } catch (e) { CFG.frozenOrder = null; }
