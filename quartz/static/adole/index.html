@@ -643,15 +643,28 @@ var NOTICES = [
   { id: "badapple-launch", title: "Notice", message: "Bad Apple!! theme is now available! It's still in beta, so give it a try in Settings. <3", icon: "notice/rose.png", duration: 6000 }
 ];
 var noticeTimer = null;
+var noticeQueue = [];
+var noticeActive = false;
+
 function maybeShowNotice(me) {
   if (me && (me.played == null || me.played === 0)) return;
-  var n = NOTICES.find(function (x) { return !LS.getItem("adole_notice_seen_" + x.id); });
-  if (!n) return;
+  NOTICES.forEach(function (n) {
+    if (!LS.getItem("adole_notice_seen_" + n.id) && !noticeQueue.some(function (x) { return x.id === n.id; })) {
+      noticeQueue.push(n);
+    }
+  });
+  showNextNotice();
+}
+
+function showNextNotice() {
+  if (noticeActive || !noticeQueue.length) return;
+  var n = noticeQueue.shift();
   LS.setItem("adole_notice_seen_" + n.id, "1");
   showNotice(n);
 }
 function showNotice(n) {
   var box = $("#noticeBanner"); if (!box) return;
+  noticeActive = true;
   $("#noticeTitle").textContent = n.title || "Notice";
   $("#noticeMsg").textContent = n.message || "";
   var img = $("#noticeIcon");
@@ -674,7 +687,11 @@ function dismissNotice() {
   clearTimeout(noticeTimer); noticeTimer = null;
   var box = $("#noticeBanner"); if (!box || box.hidden) return;
   box.classList.remove("notice-show");
-  setTimeout(function () { box.hidden = true; }, 400);
+  setTimeout(function () {
+    box.hidden = true;
+    noticeActive = false;
+    showNextNotice();
+  }, 400);
 }
 var MIGRATE_KEY = "adole_migrate_notice_v1";
 function showMigrateNoticeIfNeeded() {
@@ -945,7 +962,8 @@ async function init() {
   themeBtn(); setGenericMediaSession(); showMigrateNoticeIfNeeded();
 
   if (new URLSearchParams(location.search).has("noticePreview")) {
-    showNotice(NOTICES[0]);
+    noticeQueue = NOTICES.slice();
+  showNextNotice();
   }
   SONGS = await (await fetch("songs.json")).json();
   if (!Array.isArray(SONGS) || !SONGS.length) { toast("songs.json is empty"); return; }
