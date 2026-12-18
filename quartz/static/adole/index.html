@@ -602,7 +602,8 @@ const CFG = {
   key: "sb_publishable_C5h2KPyX0ALvItXWCpU6EQ_m6SRII_U",
   shuffleSeed: "adole-cycle-v1",
   maxClip: 10,
-  lbPageSize: 10
+  lbPageSize: 10,
+  sessionEpoch: "1"
 };
 
 const LEN = [1, 2, 3, 4, 6, 10];
@@ -640,7 +641,8 @@ function showJerryPromoIfNeeded(lossStreak) {
   }
 }
 var NOTICES = [
-  { id: "badapple-launch", title: "Notice", message: "Bad Apple!! theme is now available! It's still in beta, so give it a try in Settings. <3 (limited time only, further optimisations are not guaranteed)", icon: "notice/rose.png", duration: 6000 }
+  { id: "badapple-launch", title: "Notice", message: "Bad Apple!! theme has just been implemented, check in settings.", icon: "notice/rose.png", duration: 6000 },
+  { id: "forced-relogin-1", title: "Heads up", message: "We found a security issue in the code and had to reset everyone's login as a precaution. Sorry for the hassle!! 😅 Please log back in and you'll pick up right where you left off, including today's Adole².", icon: "notice/rose.png", duration: 7000 }
 ];
 var noticeTimer = null;
 var noticeQueue = [];
@@ -961,6 +963,12 @@ function loadReveal() {
   $("#reveal").innerHTML = revealEmbedHtml(s, st);
 }
 async function init() {
+  if (LS.getItem("adole_session_epoch") !== String(CFG.sessionEpoch)) {
+    LS.removeItem("adole_acct");
+    LS.removeItem("adole");
+    LS.removeItem("adole_notice_seen_forced-relogin-1");
+    LS.setItem("adole_session_epoch", String(CFG.sessionEpoch));
+  }
   themeBtn(); setGenericMediaSession(); showMigrateNoticeIfNeeded();
 
   if (noticePreviewMode) {
