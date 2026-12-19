@@ -966,9 +966,9 @@ async function init() {
   noticeQueue = NOTICES.slice();
   showNextNotice();
 }
-  SONGS = await (await fetch("songs.json")).json();
+  SONGS = await (await fetch("songs.json", { cache: "no-store" })).json();
   if (!Array.isArray(SONGS) || !SONGS.length) { toast("songs.json is empty"); return; }
-  try { CFG.frozenOrder = await (await fetch("frozenOrder.json")).json(); } catch (e) { CFG.frozenOrder = null; }
+  try { CFG.frozenOrder = await (await fetch("frozenOrder.json", { cache: "no-store" })).json(); } catch (e) { CFG.frozenOrder = null; }
   try { console.log("[Adole] songs validation", validateSongs(SONGS)); } catch (e) {}
   var meta = dayMeta(NO); song = meta.song; cycle = meta.cycle; startSec = meta.start;
   S = j("adole"); if (!S || S.no !== NO) S = { no: NO, rows: [], played: [], done: false };
