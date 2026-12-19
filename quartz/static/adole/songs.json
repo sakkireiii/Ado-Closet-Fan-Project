@@ -2426,5 +2426,25 @@
     "yt": null,
     "nico": null,
     "start": 0
+  },
+  {
+    "id": "kuchibashi-ni-cherry",
+    "titles": ["Kuchibashi ni Cherry", "Cherry on the Beak", "くちばしにチェリー"],
+    "duration": null,
+    "starts": [0],
+    "audio": "clips/kuchibashi-ni-cherry",
+    "yt": null,
+    "nico": null,
+    "start": 0
+  },
+  {
+    "id": "la-gata-bajo-la-lluvia",
+    "titles": ["La Gata Bajo la Lluvia"],
+    "duration": null,
+    "starts": [0],
+    "audio": "clips/la-gata-bajo-la-lluvia",
+    "yt": "ejeFP2Elz-s",
+    "nico": null,
+    "start": 0
   }
    ]
