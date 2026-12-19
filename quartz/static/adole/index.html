@@ -1211,15 +1211,52 @@ function renderLeaderboardPage() {
   var pager='<div class="pager">'+(showPrev?'<button type="button" class="btn" id="lbPrev">Prev</button>':"<span></span>")+'<small>Page '+(lbPage+1)+(lbCache.length?" / "+totalPages:"")+"</small>"+(showNext?'<button type="button" class="btn" id="lbNext">Next</button>':"<span></span>")+"</div>";
   return list+(lbCache.length>size||lbPage>0?pager:"");
 }
+async function fetchAllLeaderboard(rpcName) {
+  var all = [];
+  var offset = 0;
+  var pageSize = 100;
+
+  while (true) {
+    var batch = await rpc(rpcName, {
+      p_offset: offset,
+      p_limit: pageSize
+    });
+
+    if (!Array.isArray(batch)) {
+      throw new Error("Invalid leaderboard response.");
+    }
+
+    all = all.concat(batch);
+
+    if (batch.length < pageSize) break;
+
+    offset += pageSize;
+  }
+
+  return all;
+}
 async function stats() {
   var b=$("#statBody");
   if(!CFG.supa||!CFG.key){b.innerHTML="<p>Accounts are not set up yet.</p>";return;}
   var a=acct(); if(!a){b.innerHTML="<p>You need to log in first.</p>";return;}
   try {
     var me=await rpc("adole_login",{p_username:a.u,p_pin:a.p});
-    try{lbCacheAll=await rpc("adole_leaderboard_page",{p_offset:0,p_limit:100});if(!Array.isArray(lbCacheAll))lbCacheAll=[];}
-    catch(e1){try{lbCacheAll=await rpc("adole_leaderboard",{});if(!Array.isArray(lbCacheAll))lbCacheAll=[];}catch(e2){lbCacheAll=[];}}
-    try{lbCacheHard=await rpc("adole_leaderboard_hard_page",{p_offset:0,p_limit:100});if(!Array.isArray(lbCacheHard))lbCacheHard=[];}catch(e3){lbCacheHard=[];}
+    try {
+  lbCacheAll = await fetchAllLeaderboard("adole_leaderboard_page");
+} catch (e1) {
+  try {
+    lbCacheAll = await rpc("adole_leaderboard", {});
+    if (!Array.isArray(lbCacheAll)) lbCacheAll = [];
+  } catch (e2) {
+    lbCacheAll = [];
+  }
+}
+
+try {
+  lbCacheHard = await fetchAllLeaderboard("adole_leaderboard_hard_page");
+} catch (e3) {
+  lbCacheHard = [];
+}
     lbCacheAll=sortLeaderboard(lbCacheAll);lbCacheHard=sortLeaderboard(lbCacheHard);
     lbMode="all";lbPage=0;lbCache=lbCacheAll;
     b.innerHTML=
