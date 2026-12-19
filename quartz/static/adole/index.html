@@ -392,103 +392,9 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   pointer-events: none;
 }
 
-#maintenanceScreen {
-  display: none;
-  min-height: 100vh;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: var(--bg);
-  text-align: center;
-}
-
-body.maintenance-mode > :not(#maintenanceScreen):not(script) {
-  display: none !important;
-}
-
-body.maintenance-mode #maintenanceScreen {
-  display: flex;
-}
-
-.maintenance-card {
-  width: 100%;
-  max-width: 460px;
-  padding: 32px 24px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 12px 40px #0005;
-}
-
-.maintenance-icon {
-  font-size: 2.5rem;
-  margin-bottom: 20px;
-  color: var(--acc);
-}
-
-.maintenance-label {
-  font-size: .7rem;
-  font-weight: 700;
-  letter-spacing: .16em;
-  color: var(--acc);
-}
-
-.maintenance-card h1 {
-  font: 800 1.7rem/1.25 var(--display);
-  margin: 14px 0;
-}
-
-.maintenance-card > p {
-  color: var(--mute);
-  font-size: .9rem;
-  line-height: 1.6;
-}
-
-.maintenance-return {
-  color: var(--ink) !important;
-  font-weight: 600;
-  margin-top: 16px;
-}
-
-.maintenance-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 22px;
-  padding: 9px 14px;
-  border: 1px solid var(--line);
-  border-radius: 30px;
-  font-size: .7rem;
-  font-weight: 700;
-  letter-spacing: .08em;
-}
-
-.maintenance-status span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--o);
-}
-
-.maintenance-thanks {
-  margin-top: 24px;
-  font-size: .8rem !important;
-}
 </style>
 </head>
-<body class="maintenance-mode">
-<div id="maintenanceScreen">
-  <div class="maintenance-card">
-    <h1>Adole²</h1>
-    <p>
-      Adole² is temporarily unavailable. Currently, we're working on patches to fix some bugs,
-    </p>
-    <p class="maintenance-return">
-      expect to be back online in a few moments.
-    </p>
-    <p class="maintenance-thanks">Thank you for your patience!</p>
-  </div>
-</div>
+<body>
 <canvas id="snowfall" aria-hidden="true"></canvas>
 <svg style="display:none" aria-hidden="true">
  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
@@ -734,7 +640,9 @@ function showJerryPromoIfNeeded(lossStreak) {
     box.innerHTML = "";
   }
 }
-var NOTICES = [];
+var NOTICES = [
+  { id: "back-online-1", title: "We're back!", message: "Adole² is back online. Sorry for the inconvenience. Thank you for your patience!", icon: "notice/rose.png", duration: 6000 }
+];
 var noticeTimer = null;
 var noticeQueue = [];
 var noticeActive = false;
@@ -990,6 +898,14 @@ async function lockIfAlreadyPlayed() {
   S = { no: NO, rows: [], played: [], done: true, sent: true, remote: true };
   save();
 }
+async function checkSongMismatch() {
+  var a = acct();
+  if (!a || !CFG.supa || !song) return;
+  try {
+    var chk = await rpc("adole_check_song", { p_username: a.u, p_pin: a.p, p_actual_song_id: song.id });
+    if (chk && chk.mismatch) { S = { no: NO, rows: [], played: [], done: false, songId: song.id }; save(); }
+  } catch (e) {}
+}
 async function syncHardProgress() {
   var a = acct();
   if (!a || !CFG.supa || S.done) return;
@@ -1010,6 +926,7 @@ function pushHardProgress() {
   var a = acct();
   if (!a || !CFG.supa || !hard()) return;
   rpc("adole_progress_save", { p_username: a.u, p_pin: a.p, p_played: S.played }).catch(function () {});
+  if (song) rpc("adole_record_song", { p_username: a.u, p_pin: a.p, p_song_id: song.id }).catch(function () {});
 }
 $("#bLogin").onclick = async function () {
   var u = $("#loginU").value.trim().toLowerCase(); var p = $("#loginP").value; var err = $("#loginErr"); err.textContent = "";
@@ -1017,7 +934,7 @@ $("#bLogin").onclick = async function () {
   try {
     var me1 = await rpc("adole_login", { p_username: u, p_pin: p });
     LS.setItem("adole_acct", JSON.stringify({ u: u, p: p }));
-    await lockIfAlreadyPlayed(); await syncHardProgress(); $("#dLogin").close(); unlockGame();
+    await checkSongMismatch(); await lockIfAlreadyPlayed(); await syncHardProgress(); $("#dLogin").close(); unlockGame();
     if (S.done && !S.remote) sendResult();
     maybeShowNotice(me1);
   } catch (e) { err.textContent = e.message; }
@@ -1065,7 +982,10 @@ async function init() {
   try { CFG.frozenOrder = await (await fetch("frozenOrder.json", { cache: "no-store" })).json(); } catch (e) { CFG.frozenOrder = null; }
   try { console.log("[Adole] songs validation", validateSongs(SONGS)); } catch (e) {}
   var meta = dayMeta(NO); song = meta.song; cycle = meta.cycle; startSec = meta.start;
-  S = j("adole"); if (!S || S.no !== NO) S = { no: NO, rows: [], played: [], done: false };
+  S = j("adole");
+  if (!S || S.no !== NO) { S = { no: NO, rows: [], played: [], done: false, songId: song ? song.id : null }; }
+  else if (song && S.songId && S.songId !== song.id) { S = { no: NO, rows: [], played: [], done: false, songId: song.id }; }
+  else if (song && !S.songId) { S.songId = song.id; }
   $("#hard").checked = LS.getItem("adole_hard") === "1";
   $("#sub").innerHTML = "<b>No. " + NO + "</b> " + fmt(NO);
   try { audio.src = clipUrl(); audio.load(); } catch (e) {}
@@ -1074,7 +994,7 @@ async function init() {
     if (a) {
       try {
         var me0 = await rpc("adole_login", { p_username: a.u, p_pin: a.p });
-        await lockIfAlreadyPlayed(); await syncHardProgress(); unlockGame();
+        await checkSongMismatch(); await lockIfAlreadyPlayed(); await syncHardProgress(); unlockGame();
         maybeShowNotice(me0);
       } catch (e) { LS.removeItem("adole_acct"); showLogin(); }
     }
@@ -1250,7 +1170,11 @@ function arc() {
 }
 async function sendResult() {
   var a = acct(); if (!CFG.supa || !a || S.sent) return;
-  try { await rpc("adole_submit", { p_username: a.u, p_pin: a.p, p_solved: S.rows.some(function (r) { return r.t === "g"; }), p_guesses: S.rows.length, p_hard: hard() }); S.sent = true; save(); } catch (e) { $("#acctNote").textContent = "Could not save your streak: " + e.message; }
+  try {
+    await rpc("adole_submit", { p_username: a.u, p_pin: a.p, p_solved: S.rows.some(function (r) { return r.t === "g"; }), p_guesses: S.rows.length, p_hard: hard() });
+    if (song) rpc("adole_record_song", { p_username: a.u, p_pin: a.p, p_song_id: song.id }).catch(function () {});
+    S.sent = true; save();
+  } catch (e) { $("#acctNote").textContent = "Could not save your streak: " + e.message; }
 }
 $("#bStat").onclick = function () { lbPage = 0; $("#dStat").showModal(); stats(); };
 function lbKey(x) { return [+(x.best_streak||0),+(x.streak||0),+(x.first_streak!=null?x.first_streak:0)]; }
