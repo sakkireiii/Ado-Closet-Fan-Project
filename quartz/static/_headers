@@ -1,5 +1,5 @@
-/songs.json
+/adole/songs.json
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
 
-/frozenOrder.json
+/adole/frozenOrder.json
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
