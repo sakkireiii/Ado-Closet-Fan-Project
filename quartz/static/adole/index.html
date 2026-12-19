@@ -392,9 +392,103 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   pointer-events: none;
 }
 
+#maintenanceScreen {
+  display: none;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+  text-align: center;
+}
+
+body.maintenance-mode > :not(#maintenanceScreen):not(script) {
+  display: none !important;
+}
+
+body.maintenance-mode #maintenanceScreen {
+  display: flex;
+}
+
+.maintenance-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 32px 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px #0005;
+}
+
+.maintenance-icon {
+  font-size: 2.5rem;
+  margin-bottom: 20px;
+  color: var(--acc);
+}
+
+.maintenance-label {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: var(--acc);
+}
+
+.maintenance-card h1 {
+  font: 800 1.7rem/1.25 var(--display);
+  margin: 14px 0;
+}
+
+.maintenance-card > p {
+  color: var(--mute);
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
+.maintenance-return {
+  color: var(--ink) !important;
+  font-weight: 600;
+  margin-top: 16px;
+}
+
+.maintenance-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.maintenance-status span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--o);
+}
+
+.maintenance-thanks {
+  margin-top: 24px;
+  font-size: .8rem !important;
+}
 </style>
 </head>
-<body>
+<body class="maintenance-mode">
+<div id="maintenanceScreen">
+  <div class="maintenance-card">
+    <h1>Adole²</h1>
+    <p>
+      Adole² is temporarily unavailable. Currently, we're working on patches to fix some bugs,
+    </p>
+    <p class="maintenance-return">
+      expect to be back online in a few hours.
+    </p>
+    <p class="maintenance-thanks">Thank you for your patience!</p>
+  </div>
+</div>
 <canvas id="snowfall" aria-hidden="true"></canvas>
 <svg style="display:none" aria-hidden="true">
  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
