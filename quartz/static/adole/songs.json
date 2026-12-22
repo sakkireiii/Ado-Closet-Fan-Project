@@ -1532,11 +1532,11 @@
     "id": "overdose",
     "titles": ["Overdose"],
     "duration": null,
-    "starts": [0],
+    "starts": [44],
     "audio": "clips/overdose",
-    "yt": null,
+    "yt": "sGNkT6XyQRc",
     "nico": null,
-    "start": 0
+    "start": 44
   },
   {
     "id": "viva-happy",
