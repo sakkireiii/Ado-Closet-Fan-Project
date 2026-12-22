@@ -743,17 +743,17 @@
     "id": "overhead-dancing-love",
     "titles": [
       "Overhead, Dancing Love",
-      "Fukan, Ai wo odoru",
-      "俯瞰、愛を躍る。"
+      "俯瞰、愛を躍る。",
+      "Fukan, Ai wo odoru"
     ],
     "duration": null,
     "starts": [
-      0
+      39
     ],
     "audio": "clips/overhead-dancing-love",
     "yt": null,
     "nico": null,
-    "start": 0
+    "start": 39
   },
   {
     "id": "rain-to-a-flower-a-song-to-you",
@@ -1020,11 +1020,11 @@
       "恋は戦争"
     ],
     "duration": null,
-    "starts": [0],
+    "starts": [13],
     "audio": "clips/love-is-war",
-    "yt": null,
+    "yt": "1OI4Bp8fGYw",
     "nico": null,
-    "start": 0
+    "start": 13
   },
   {
     "id": "odo",
@@ -1110,11 +1110,11 @@
     "id": "rasen",
     "titles": ["RASEN", "蝸旋"],
     "duration": null,
-    "starts": [0],
+    "starts": [47],
     "audio": "clips/rasen",
-    "yt": null,
+    "yt": "aVt90Q2o-Zw",
     "nico": null,
-    "start": 0
+    "start": 47
   },
   {
     "id": "adam-to-eve-ni-naretara",
@@ -1662,11 +1662,11 @@
     "id": "culture",
     "titles": ["Culture", "カルチャ"],
     "duration": null,
-    "starts": [0],
+    "starts": [22],
     "audio": "clips/culture",
-    "yt": null,
+    "yt": "13ZBjvLH9NE",
     "nico": null,
-    "start": 0
+    "start": 22
   },
   {
     "id": "unravel",
@@ -2012,14 +2012,14 @@
     "start": 114
   },
   {
-    "id": "rockstar",
+    "id": "Rockstar",
     "titles": ["ROCKSTAR", "ロックスター"],
     "duration": null,
-    "starts": [20, 55, 95],
+    "starts": [38],
     "audio": "clips/rockstar",
-    "yt": null,
+    "yt": "hRJpiCZlLX8",
     "nico": null,
-    "start": 20
+    "start": 38
   },
   {
     "id": "charles",
@@ -2222,7 +2222,7 @@
     "id": "odoru-ponpokorin",
     "titles": ["Odoru Ponpokorin", "おどるポンポコリン"],
     "duration": null,
-    "starts": [135],
+    "starts": [135, 27],
     "audio": "clips/odoru-ponpokorin",
     "yt": "NB94LKrLEt4",
     "nico": null,
@@ -2412,11 +2412,11 @@
     "id": "balalaika",
     "titles": ["BALALAIKA", "バラライカ"],
     "duration": null,
-    "starts": [0],
+    "starts": [27],
     "audio": "clips/balalaika",
-    "yt": null,
+    "yt": "B1x5RDc7nVM",
     "nico": null,
-    "start": 0
+    "start": 27
   },
       {
     "id": "bad-apple",
