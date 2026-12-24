@@ -557,6 +557,16 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
  <div class="d-body">
   <div class="set-row">
    <div class="set-label">
+    <b>Language / 言語</b>
+    <small id="langNote"></small>
+   </div>
+   <div class="lbTabs" id="langTabs" style="margin:0;flex:none">
+    <button type="button" class="btn" data-lang="en">🇬🇧 EN</button>
+    <button type="button" class="btn" data-lang="ja">🇯🇵 日本語</button>
+   </div>
+  </div>
+  <div class="set-row">
+   <div class="set-label">
     <b>Hard mode</b>
     <small>Each clip plays once per round. First clip: 2 plays. Locks once you start.</small>
    </div>
@@ -1476,6 +1486,157 @@ if (_dl) _dl.addEventListener("cancel", function(e) { e.preventDefault(); });
   start();
 })();
 
+(function () {
+  function detectDeviceLang() {
+    var list = navigator.languages || [navigator.language || navigator.userLanguage || "en"];
+    for (var i = 0; i < list.length; i++) {
+      var tag = String(list[i] || "").toLowerCase();
+      if (tag.indexOf("ja") === 0) return "ja";
+      if (tag.indexOf("en") === 0) return "en";
+    }
+    return "en";
+  }
+  var MANUAL = localStorage.getItem("adole_lang_manual");
+  var IS_MANUAL = MANUAL === "en" || MANUAL === "ja";
+  var LANG;
+  if (IS_MANUAL) {
+    LANG = MANUAL;
+  } else {
+    LANG = detectDeviceLang();
+    localStorage.setItem("adole_lang", LANG);
+  }
+  var ja = LANG === "ja";
+  document.documentElement.lang = LANG;
+
+  document.querySelectorAll("#langTabs [data-lang]").forEach(function (b) {
+    b.classList.toggle("on", b.dataset.lang === LANG);
+    b.onclick = function () {
+      if (b.dataset.lang === LANG) return;
+      localStorage.setItem("adole_lang", b.dataset.lang);
+      localStorage.setItem("adole_lang_manual", b.dataset.lang);
+      location.reload();
+    };
+  });
+
+  var langNote = document.getElementById("langNote");
+  if (langNote) {
+    langNote.textContent = IS_MANUAL
+      ? (ja ? "手動で設定済み" : "Language set manually.")
+      : (ja ? "端末の言語から自動検出" : "Auto-detected from your device language.");
+  }
+
+  if (!IS_MANUAL) {
+    window.addEventListener("languagechange", function () {
+      var next = detectDeviceLang();
+      if (next !== LANG) {
+        localStorage.setItem("adole_lang", next);
+        location.reload();
+      }
+    });
+  }
+
+  NOTICES.push({
+    id: "lang-ja-1",
+    title: ja ? "日本語に対応しました！" : "Now in Japanese!",
+    message: ja ? "Adole²が英語と日本語に対応しました。言語は設定から切り替えられます。"
+                : "Adole² now supports English and Japanese. You can switch languages in Settings.",
+    icon: "notice/langs.png",
+    duration: 7000
+  });
+  if (!ja) return;
+
+  var D = {
+    "How to play": "遊び方", "Previous songs": "過去の曲", "Stats and leaderboard": "成績とランキング",
+    "Stats": "成績", "Settings": "設定", "Switch theme": "テーマを切り替え", "Theme": "テーマ",
+    "Close notice": "お知らせを閉じる", "Notice": "お知らせ", "We're back!": "復旧しました！",
+    "Adole² is back online. Sorry for the inconvenience. Thank you for your patience!": "Adole²が復旧しました。ご不便をおかけして申し訳ありません。お待ちいただきありがとうございました！",
+    "Type a song title": "曲名を入力", "Guess": "回答", "Skip": "スキップ", "Skip this round": "このラウンドをスキップ",
+    "Skipped": "スキップ", "Share result": "結果をシェア", "Result copied": "結果をコピーしました",
+    "Copy your result:": "結果をコピーしてください：", "Correct!": "正解！", "Try again tomorrow.": "また明日挑戦してね。",
+    "Already played": "プレイ済み",
+    "This account already finished today's Adole², so this round stays closed.": "このアカウントは今日のAdole²をすでに終えているため、もう一度プレイすることはできません。",
+    "Tap again to allow audio": "音声を再生するには、もう一度タップしてください", "No clip available": "クリップがありません",
+    "songs.json is empty": "曲データがありません", "No embed available for this song.": "この曲の埋め込み動画はありません。",
+    "That was rough!": "ドンマイ！",
+    "Log in or sign up to start playing and keep your streak across devices.": "ログインまたは新規登録してプレイしましょう。連続記録はどの端末でも引き継げます。",
+    "Username": "ユーザー名", "3–20 letters, numbers or _": "半角英数字と_で3〜20文字", "4+ characters": "4文字以上",
+    "Log in / Sign up": "ログイン / 新規登録",
+    "Log in with the same username and PIN from any device to restore your streak and record after clearing browser data.": "ブラウザのデータを消去しても、同じユーザー名とPINでログインすれば、どの端末でも連続記録と最高記録を復元できます。",
+    "Please enter both username and PIN": "ユーザー名とPINを両方入力してください",
+    "Wrong username or PIN": "ユーザー名またはPINが違います",
+    "Username: 3-20 letters, numbers or _": "ユーザー名は半角英数字と_で3〜20文字です",
+    "PIN must be 4+ characters": "PINは4文字以上にしてください",
+    "Request failed": "通信に失敗しました", "Failed to fetch": "通信に失敗しました",
+    "Clips grow longer with each round you skip or miss.": "スキップや不正解のたびに、クリップが長くなります。",
+    "Correct answer": "正解", "Shares a word with the answer": "答えと同じ単語を含む", "Wrong guess": "不正解",
+    "Japanese, Romaji and English titles all count. Not case-sensitive.": "曲名は日本語・ローマ字・英語のどれでも正解です。大文字と小文字は区別しません。",
+    "Got it": "OK", "Close": "閉じる", "Hard mode": "ハードモード", "Toggle hard mode": "ハードモードを切り替え",
+    "Each clip plays once per round. First clip: 2 plays. Locks once you start.": "各クリップはラウンドごとに1回だけ再生できます（最初のクリップは2回）。プレイを始めると変更できません。",
+    "Theme 【beta】": "テーマ【ベータ版】",
+    "A simple black & white split background, inspired by the song.": "この曲をイメージした、白黒2分割のシンプルな背景です。",
+    "Mute Bad Apple music": "Bad Apple!!の音楽をミュート", "Mute music": "音楽をミュート", "ON": "オン", "OFF": "オフ",
+    "Log out": "ログアウト", "Streak": "連続正解", "Record": "最高記録", "1st streak": "一発正解の連続",
+    "1st record": "一発正解の最高", "Leaderboard": "ランキング", "All": "全体", "Hard": "ハード",
+    "Played today": "今日プレイ済み", "Hard mode today": "今日はハードモード", "Prev": "前へ", "Next": "次へ",
+    "No players yet.": "まだプレイヤーがいません。", "No more players.": "これ以上プレイヤーはいません。",
+    "Hard only: rec / now / 1st from hard-mode days only.": "ハード：最高・現在・一発は、ハードモードで遊んだ日だけの記録です。",
+    "All players: rec / now / 1st from every day.": "全体：最高・現在・一発は、すべての日の記録です。",
+    "Accounts are not set up yet.": "アカウント機能はまだ利用できません。", "You need to log in first.": "先にログインしてください。",
+    "No past songs this month.": "この月の過去の曲はありません。", "Pause clip": "クリップを一時停止"
+  };
+  var HTML = {
+    "#migrateBox h3": "Adole²は移転しました",
+    "#migrateBox p:nth-of-type(1)": "新しいメインのリンクは<b>adole2.pages.dev</b>です。以前のAdo-Closetのリンクも使えますが、今後はこちらをご利用ください。",
+    "#migrateBox p:nth-of-type(2)": "<b>以前プレイしたことがありますか？</b> 旧サイトと<b>同じユーザー名とPIN</b>でログインすると、連続記録が引き継がれます。",
+    ".htp-box p:nth-of-type(2)": "<b>ハードモード：</b>各クリップはラウンドごとに1回だけ再生できます。音声が途切れる場合に備えて、最初のクリップは2回再生できます。",
+    "footer p:nth-of-type(1)": '<strong>Adole²</strong>は、非公式Adoファンプロジェクト<a href="https://ado-closet-fan-project.pages.dev/" target="_blank" rel="noopener">Ado-Closet</a>の一部です。',
+    "footer p:nth-of-type(2)": '本家<a href="https://guess.adobnb.uk" target="_blank" rel="noopener">Adole</a>（guess.adobnb.uk）に着想を得て、このサイト向けに独自に制作しました。毎日1曲当てる楽しさはそのままです。',
+    "footer p:nth-of-type(3)": "Ado本人、ユニバーサル ミュージック、クラウドナイン、その他の公式関係者とは一切関係がなく、承認も受けていません。このサイトで楽曲をダウンロードすることはできません。公式リリースでAdoさんを応援してください。",
+    ".leg": '<div><span class="dot-done">•</span> <b>緑の点：</b>今日プレイ済み</div><div><span class="dot-hard">•</span> <b>オレンジの点：</b>今日はハードモード</div><div><b>最高：</b>連続正解の最高記録 · <b>現在：</b>現在の連続正解</div><div><b>一発：</b>現在の一発正解の連続 · <b>一発正解の最高：</b>歴代最高</div>',
+    "#promoBox p": '5回連続で不正解でした…。時間があれば、<a href="' + JERRY_MASTER_LIST_URL + '" target="_blank" rel="noopener noreferrer">Jerry\'s Master List</a>でAdoさんの曲をもう一度聴いてみてください。次はきっと当たります！！'
+  };
+  var MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  var RULES = [
+    [/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) (\d{4})\b/g, function (m, d, mo, y) { return y + "年" + (MONTHS.indexOf(mo.slice(0, 3)) + 1) + "月" + d + "日"; }],
+    [/^No\. (\d+)$/, "第$1回"], [/^(\d+)s$/, "$1秒"],
+    [/^Play (\d+) second clip$/, "$1秒のクリップを再生"],
+    [/^Won (\d+) \/ (\d+)$/, "正解 $1 / $2"],
+    [/^rec (\d+) · now (\d+) · 1st (\d+)$/, "最高 $1 · 現在 $2 · 一発 $3"],
+    [/^Page (\d+)( \/ \d+)?$/, "ページ $1$2"],
+    [/^Could not save your streak: (.*)$/, function (m, e) { return "連続記録を保存できませんでした：" + (D[e] || e); }]
+  ];
+  // never touch usernames, song titles or what the player typed
+  var SKIP = "script,style,h1,#endT,#sug,.who b,.li .name,.slot:not(.s)";
+
+  function tr(s) {
+    var key = s.trim();
+    if (!key) return s;
+    var out = D.hasOwnProperty(key) ? D[key] : RULES.reduce(function (v, r) { return v.replace(r[0], r[1]); }, key);
+    return out === key ? s : s.replace(key, function () { return out; });
+  }
+  function apply() {
+    Object.keys(HTML).forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el && !el.dataset.ja) { el.dataset.ja = "1"; el.innerHTML = HTML[sel]; }
+    });
+    var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = walk.nextNode())) {
+      if (n.parentElement.closest(SKIP)) continue;
+      var v = tr(n.nodeValue);
+      if (v !== n.nodeValue) n.nodeValue = v;
+    }
+    document.querySelectorAll("[title],[aria-label],[placeholder]").forEach(function (el) {
+      ["title", "aria-label", "placeholder"].forEach(function (a) {
+        var old = el.getAttribute(a);
+        if (old && tr(old) !== old) el.setAttribute(a, tr(old));
+      });
+    });
+  }
+  var nativePrompt = window.prompt.bind(window);
+  window.prompt = function (msg, val) { return nativePrompt(tr(msg), val); };
+  new MutationObserver(apply).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title", "aria-label", "placeholder"] });
+  apply();
+})();
 init();
 </script>
 </body>
