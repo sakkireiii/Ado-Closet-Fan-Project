@@ -19,8 +19,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700&family=Space+Grotesk:wght@700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
-
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;
   --bg:#0d0c12;--panel:#16141d;--panel2:#1d1b26;--line:#2a2733;--line2:#3d3a4d;
@@ -77,7 +75,7 @@ html.badapple .len:not(.cd){color:#fff;mix-blend-mode:difference}
 .btn.pri:hover{opacity:.88}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
-.app{display:grid;gap:12px;grid-template-areas:"bar" "reset" "game" "result"}
+.app{display:grid;gap:12px;grid-template-areas:"bar" "game" "result"}
 #bar{grid-area:bar;display:flex;gap:3px;padding:0 1px}
 .game{grid-area:game}.result{grid-area:result}
 .seg{text-align:center;color:var(--mute);font-size:.7rem}
@@ -298,7 +296,7 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   .brand h1{font-size:2.15rem}
   header{padding:4px 0 12px}
   .app{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
-    grid-template-areas:"game bar" "game reset" "game result";grid-template-rows:auto auto 1fr;align-items:start;gap:16px 26px}
+    grid-template-areas:"game bar" "game result";align-items:start;gap:16px 26px}
   .result{position:sticky;top:12px}
   .card{padding:14px}
 }
@@ -394,15 +392,6 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   pointer-events: none;
 }
 
-#reset{grid-area:reset;position:relative;justify-self:start;min-width:190px;padding:10px 18px 9px;border-radius:12px;
-  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(0,0,0,.45));
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.28);--edge:255,255,255}
-#reset::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px 1px 1px 2.5px;
-  background:linear-gradient(135deg,rgba(var(--edge),.6),rgba(var(--edge),.18) 40%,rgba(var(--edge),.04));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-[data-theme=light] #reset{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(30,28,40,.1));box-shadow:0 8px 24px rgba(30,28,40,.12);--edge:30,28,40}
-#resetTime{font:400 1.7rem/1.2 "DotGothic16",monospace;letter-spacing:.02em;white-space:nowrap}
-#resetLabel{color:var(--mute);font-size:.75rem}
 </style>
 </head>
 <body>
@@ -454,7 +443,6 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
 </div>
 
 <div class="app" id="gameUI" style="display:none">
- <div id="reset"><div id="resetTime"></div><div id="resetLabel"></div></div>
  <div id="bar" aria-label="Clip length per round"></div>
  <section class="game card">
   <div id="rows"></div>
@@ -1646,28 +1634,6 @@ if (_dl) _dl.addEventListener("cancel", function(e) { e.preventDefault(); });
   window.prompt = function (msg, val) { return nativePrompt(tr(msg), val); };
   new MutationObserver(apply).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title", "aria-label", "placeholder"] });
   apply();
-})();
-
-(function () {
-  var target = 0;
-  function day(ms) { var p = ymdInTZ(new Date(ms), TZ); return p.y + "-" + p.m + "-" + p.d; }
-  function nextReset() {
-    var lo = Date.now(), hi = lo + 26 * 36e5, today = day(lo);
-    while (hi - lo > 500) { var mid = (lo + hi) / 2; if (day(mid) === today) lo = mid; else hi = mid; }
-    return Math.round(hi / 1000) * 1000;
-  }
-  function tick() {
-    if (!target) target = nextReset();
-    var s = Math.max(0, Math.ceil((target - Date.now()) / 1000)), ja = document.documentElement.lang === "ja";
-    var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
-    function two(n) { return (n < 10 ? "0" : "") + n; }
-    $("#resetTime").textContent = ja ? h + "時間 " + two(m) + "分 " + two(x) + "秒" : h + "h " + two(m) + "m " + two(x) + "s";
-    $("#resetLabel").textContent = s === 0
-      ? (ja ? "リセットされました。ページを更新してください。" : "you can now refresh the page for the reset.")
-      : (ja ? "毎日のリセットまで（トロント時間）" : "until daily reset (Toronto time)");
-  }
-  tick();
-  setInterval(tick, 1000);
 })();
 init();
 </script>
