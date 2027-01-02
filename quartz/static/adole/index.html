@@ -754,10 +754,14 @@ const fmt = function (n) {
   return new Date((launch + n - 1) * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 };
 let SONGS = [], song = null, startSec = 0, cycle = 0, S = null;
-let timer = null, cdTimer = null, playingRow = -1, clipPaused = false, clipRemainMs = 0, clipRow = -1;
+let timer = null, cdTimer = null, playingRow = -1, clipPaused = false, clipRemainMs = 0, clipRow = -1, clipDeadline = 0;
 let lbPage = 0, lbCache = [], lbMode = "all", lbCacheAll = [], lbCacheHard = [];
 const audio = new Audio();
 audio.preload = "auto";
+audio.ontimeupdate = function () {
+  var max = clipRow >= 0 ? LEN[clipRow] : 0;
+  if (audio.currentTime > max + 0.3) { audio.pause(); audio.currentTime = 0; }
+};
 const gyaruAudio = new Audio("gyaru.mp3");
 gyaruAudio.preload = "auto";
 var GYARU = LS.getItem("adole_gyaru") === "1";
@@ -878,16 +882,17 @@ function stopClip() {
   document.querySelectorAll(".len").forEach(function (el, i) { el.classList.remove("cd"); el.textContent = LEN[i] + "s"; });
   setPlayIcons();
 }
-function pauseClip() { if (clipRow < 0 || clipPaused) return; playToken++; clearTimeout(timer); timer = null; clearInterval(cdTimer); cdTimer = null; stopGyaru(); try { audio.pause(); } catch (e) {} clipPaused = true; playingRow = -1; setPlayIcons(); }
-function resumeClip() { if (clipRow < 0 || !clipPaused) return; if (clipRemainMs <= 0) { play(clipRow, true); return; } clipPaused = false; playingRow = clipRow; var i = clipRow; var ms = clipRemainMs; setGenericMediaSession(); var p = audio.play(); if (p && p.catch) p.catch(function () { toast("Tap again to allow audio"); }); startCountdown(i, Math.ceil(ms / 1000)); timer = setTimeout(function () { stopClip(); setGenericMediaSession(); }, ms); setPlayIcons(); }
-function startCountdown(rowIndex, seconds) {
+function pauseClip() { if (clipRow < 0 || clipPaused) return; playToken++; clearTimeout(timer); timer = null; clearInterval(cdTimer); cdTimer = null; stopGyaru(); clipRemainMs = Math.max(0, clipDeadline - Date.now()); try { audio.pause(); } catch (e) {} clipPaused = true; playingRow = -1; setPlayIcons(); }
+function resumeClip() { if (clipRow < 0 || !clipPaused) return; if (clipRemainMs <= 0) { play(clipRow, true); return; } clipPaused = false; playingRow = clipRow; var i = clipRow; var ms = clipRemainMs; setGenericMediaSession(); var p = audio.play(); if (p && p.catch) p.catch(function () { toast("Tap again to allow audio"); }); startCountdown(i, ms); timer = setTimeout(function () { stopClip(); setGenericMediaSession(); }, ms); 
+setPlayIcons(); }
+function startCountdown(rowIndex, ms) {
   stopCountdown(); playingRow = rowIndex; clipRow = rowIndex; clipPaused = false;
-  var left = seconds; clipRemainMs = left * 1000;
+  clipRemainMs = ms; clipDeadline = Date.now() + ms;
+  var left = Math.ceil(ms / 1000);
   var el = document.querySelector('.row[data-row="' + rowIndex + '"] .len');
   if (el) { el.classList.add("cd"); el.textContent = left + "s"; }
-  var endAt = Date.now() + left * 1000;
   cdTimer = setInterval(function () {
-    clipRemainMs = Math.max(0, endAt - Date.now()); left = Math.ceil(clipRemainMs / 1000);
+    clipRemainMs = Math.max(0, clipDeadline - Date.now()); left = Math.ceil(clipRemainMs / 1000);
     if (!el) el = document.querySelector('.row[data-row="' + rowIndex + '"] .len');
     if (el) { el.classList.add("cd"); el.textContent = Math.max(0, left) + "s"; }
     if (clipRemainMs <= 0) { clearInterval(cdTimer); cdTimer = null; if (el) { el.classList.remove("cd"); el.textContent = LEN[rowIndex] + "s"; } playingRow = -1; setPlayIcons(); }
@@ -907,7 +912,7 @@ async function lockIfAlreadyPlayed() {
   if (!a || !CFG.supa) return;
   var st;
   try { st = await rpc("adole_today_status", { p_username: a.u, p_pin: a.p }); }
-  catch (e) { return; }
+  catch (e) { throw e; }
   var played = st && (st.played === true || st.played === "t" || st.played === 1);
   if (!played) return;
   if (S && S.no === NO && S.done && S.rows && S.rows.length && !S.remote) {
@@ -1084,7 +1089,7 @@ function play(i, forceRestart) {
     if (myToken !== playToken) return;
     setGenericMediaSession(); try { audio.currentTime = 0; } catch (e) {}
     var p = audio.play(); if (p && p.catch) p.catch(function () { toast("Tap again to allow audio"); });
-    startCountdown(i, seconds); setPlayIcons();
+    startCountdown(i, seconds * 1000); setPlayIcons();
     timer = setTimeout(function () {
       if (myToken !== playToken) return;
       try { audio.pause(); } catch (e) {}
