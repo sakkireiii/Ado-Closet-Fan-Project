@@ -665,6 +665,7 @@ function lossStreakSet(n) {
   try { LS.setItem("adole_loss_streak", String(Math.max(0, n | 0))); } catch (e) {}
 }
 function updateLossStreak(won) {
+  if (PREVIEW_MODE) return lossStreakGet();
   if (won) lossStreakSet(0);
   else lossStreakSet(lossStreakGet() + 1);
   return lossStreakGet();
@@ -771,7 +772,11 @@ function ymdInTZ(date, timeZone) {
 function dayIndex(y, m, d) { return Math.floor(Date.UTC(y, m - 1, d) / 864e5); }
 const launch = (function () { var p = CFG.launch.split("-").map(Number); return dayIndex(p[0], p[1], p[2]); })();
 const _today = ymdInTZ(new Date(), TZ);
-const NO = Math.max(1, dayIndex(_today.y, _today.m, _today.d) - launch + 1);
+const CURRENT_NO = Math.max(1, dayIndex(_today.y, _today.m, _today.d) - launch + 1);
+const previewParam = new URLSearchParams(location.search).get("no");
+const previewNumber = previewParam === null ? NaN : Number(previewParam);
+const PREVIEW_MODE = Number.isSafeInteger(previewNumber) && previewNumber >= 1;
+const NO = PREVIEW_MODE ? previewNumber : CURRENT_NO;
 const fmt = function (n) {
   return new Date((launch + n - 1) * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 };
@@ -850,7 +855,10 @@ function playGyaruOnce(token, cb) {
   safety = setTimeout(finish, 1200);
 }
 const j = function (k) { try { return JSON.parse(LS.getItem(k)); } catch (e) { return null; } };
-const save = function () { LS.setItem("adole", JSON.stringify(S)); };
+const save = function () {
+  if (PREVIEW_MODE) return;
+  LS.setItem("adole", JSON.stringify(S));
+};
 const toast = function (t) { var e = $("#toast"); e.textContent = t; e.style.display = "block"; setTimeout(function () { e.style.display = "none"; }, 2200); };
 const hard = function () { return $("#hard").checked; };
 const acct = function () { return j("adole_acct"); };
@@ -970,6 +978,7 @@ async function syncHardProgress() {
   } catch (e) {}
 }
 function pushHardProgress() {
+  if (PREVIEW_MODE) return;
   var a = acct();
   if (!a || !CFG.supa || !hard()) return;
   rpc("adole_progress_save", { p_username: a.u, p_pin: a.p, p_played: S.played }).catch(function () {});
@@ -1082,14 +1091,14 @@ async function init() {
   try { CFG.frozenOrder = await (await fetch("frozenOrder.json", { cache: "no-store" })).json(); } catch (e) { CFG.frozenOrder = null; }
   try { console.log("[Adole] songs validation", validateSongs(SONGS)); } catch (e) {}
   var meta = dayMeta(NO); song = meta.song; cycle = meta.cycle; startSec = meta.start;
-  S = j("adole");
+  S = PREVIEW_MODE ? null : j("adole");
   if (!S || S.no !== NO) { S = { no: NO, rows: [], played: [], done: false, songId: song ? song.id : null }; }
   else if (song && S.songId && S.songId !== song.id) { S = { no: NO, rows: [], played: [], done: false, songId: song.id }; }
   else if (song && !S.songId) { S.songId = song.id; }
   $("#hard").checked = LS.getItem("adole_hard") === "1";
   $("#sub").innerHTML = "<b>No. " + NO + "</b> " + fmt(NO);
   try { audio.src = clipUrl(); audio.load(); } catch (e) {}
-  if (!CFG.supa || !CFG.key) { unlockGame(); } else {
+  if (PREVIEW_MODE || !CFG.supa || !CFG.key) { unlockGame(); } else {
     var a = acct();
     if (a) {
       try {
@@ -1269,6 +1278,7 @@ function arc() {
   $("#arcL").innerHTML = out.join("") || '<p style="color:var(--mute);margin:0">No past songs this month.</p>';
 }
 async function sendResult() {
+  if (PREVIEW_MODE) return;
   var a = acct(); if (!CFG.supa || !a || S.sent) return;
   try {
     await rpc("adole_submit", { p_username: a.u, p_pin: a.p, p_solved: S.rows.some(function (r) { return r.t === "g"; }), p_guesses: S.rows.length, p_hard: hard() });
