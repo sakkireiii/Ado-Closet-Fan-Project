@@ -987,11 +987,59 @@ $("#bLogin").onclick = async function () {
   } catch (e) { err.textContent = e.message; }
 };
 function parseNicoId(v) { if (!v) return null; var m = String(v).match(/(?:nicovideo\.jp\/watch\/)?((?:sm|nm|so)\d+)/i); return m ? m[1] : null; }
+
+function parseXStatusUrl(v) {
+  if (!v) return null;
+  var m = String(v).match(/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/([^/?#]+)\/status\/(\d+)/i);
+  return m ? "https://x.com/" + m[1] + "/status/" + m[2] : null;
+}
+
+function loadXWidgets(root) {
+  if (!window.twttr) {
+    window.twttr = {
+      _e: [],
+      ready: function (f) { this._e.push(f); }
+    };
+  }
+
+  if (window.twttr.widgets && window.twttr.widgets.load) {
+    window.twttr.widgets.load(root);
+    return;
+  }
+
+  window.twttr.ready(function (t) {
+    if (t && t.widgets) t.widgets.load(root);
+  });
+
+  if (!document.querySelector('script[data-adole-x-widgets]')) {
+    var script = document.createElement("script");
+    script.async = true;
+    script.src = "https://platform.x.com/widgets.js";
+    script.setAttribute("data-adole-x-widgets", "true");
+    document.head.appendChild(script);
+  }
+}
 function revealEmbedHtml(s, st) {
-  if (s.yt) { var start = st != null ? "&start=" + Number(st) : (s.start ? "&start=" + Number(s.start) : ""); var src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(s.yt) + "?rel=0&modestbranding=1&playsinline=1" + start; return '<iframe src="' + src + '" title="Reveal" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>'; }
+  if (s.yt) {
+    var start = st != null ? "&start=" + Number(st) : (s.start ? "&start=" + Number(s.start) : "");
+    var src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(s.yt) + "?rel=0&modestbranding=1&playsinline=1" + start;
+    return '<iframe src="' + src + '" title="Reveal" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+  }
+
   var nico = parseNicoId(s.nico || s.nnd || s.nicovideo);
-  if (nico) { return '<iframe src="https://embed.nicovideo.jp/watch/' + nico + '?jsapi=1&playerId=1" title="Reveal" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; }
-  if (s.embed) { return '<iframe src="' + esc(s.embed) + '" title="Reveal" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; }
+  if (nico) {
+    return '<iframe src="https://embed.nicovideo.jp/watch/' + nico + '?jsapi=1&playerId=1" title="Reveal" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  }
+
+  var xUrl = parseXStatusUrl(s.x || s.twitter);
+  if (xUrl) {
+    return '<blockquote class="twitter-tweet" data-media-max-width="560" data-dnt="true"><a href="' + esc(xUrl) + '">Watch this video on X</a></blockquote>';
+  }
+
+  if (s.embed) {
+    return '<iframe src="' + esc(s.embed) + '" title="Reveal" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  }
+
   return '<div style="display:grid;place-items:center;height:100%;color:var(--mute);padding:16px;text-align:center">No embed available for this song.</div>';
 }
 function loadReveal() {
@@ -1015,7 +1063,12 @@ function loadReveal() {
     });
     return;
   }
-  $("#reveal").innerHTML = revealEmbedHtml(s, st);
+  var reveal = $("#reveal");
+  reveal.innerHTML = revealEmbedHtml(s, st);
+
+  if (s && parseXStatusUrl(s.x || s.twitter)) {
+    loadXWidgets(reveal);
+  }
 }
 async function init() {
   themeBtn(); setGenericMediaSession(); showMigrateNoticeIfNeeded();
