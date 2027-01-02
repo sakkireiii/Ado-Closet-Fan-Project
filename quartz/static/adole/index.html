@@ -1553,6 +1553,15 @@ if (_dl) _dl.addEventListener("cancel", function(e) { e.preventDefault(); });
     icon: "notice/langs.png",
     duration: 7000
   });
+    NOTICES.push({
+    id: "happy-new-year-2027",
+    title: ja ? "あけましておめでとう！" : "Happy New Year!",
+    message: ja
+      ? "2026年は、私たちAdo民にとって忘れられない一年であり、Adoさんのキャリアにとっても歴史に残る素晴らしい一年でした。これからもたくさんの思い出を作りながら、どんな時もAdoさんを応援し続けていきましょう！また一年、一緒に楽しんでいきましょう！🥂💙🐹"
+      : "2026 was an unforgettable year for us Adomins, and a truly generational one for Ado's career. Here's to making even more memories, and continuing to support Ado through everything that lies ahead. Let's enjoy another year together!🥂💙🐹",
+    icon: "notice/hny.png",
+    duration: 9000
+  });
   if (!ja) return;
 
   var D = {
@@ -1668,6 +1677,96 @@ if (_dl) _dl.addEventListener("cancel", function(e) { e.preventDefault(); });
   }
   tick();
   setInterval(tick, 1000);
+})();
+
+
+(function () {
+  var d = ymdInTZ(new Date(), TZ);
+  var season = (d.m === 12 && d.d === 31) || (d.m === 1 && d.d <= 3);
+  if (!season && !new URLSearchParams(location.search).has("fireworks")) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  var c = document.createElement("canvas"), ctx = c.getContext("2d");
+  c.setAttribute("aria-hidden", "true");
+  c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
+  document.body.prepend(c);
+
+  var W, H, rockets = [], sparks = [], flashes = [], last = 0, wait = 0;
+  var DARK = ["110,170,255", "255,205,90", "240,240,240", "255,100,95", "90,225,175", "180,140,255"];
+  var LIGHT = ["30,95,200", "190,130,0", "100,105,125", "205,45,55", "0,140,100", "120,75,200"];
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function resize() {
+    var r = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight;
+    c.width = W * r; c.height = H * r;
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+  }
+  function dot(x, y, size, color, alpha) {
+    ctx.fillStyle = "rgba(" + color + "," + alpha + ")";
+    ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill();
+  }
+  function launch() {
+    var palette = document.documentElement.dataset.theme === "light" ? LIGHT : DARK;
+    var top = rand(H * 0.1, H * 0.5), g = 420;
+    rockets.push({ x: rand(W * 0.12, W * 0.88), y: H + 8, vx: rand(-18, 18), vy: -Math.sqrt(2 * g * (H - top)), g: g,
+      color: palette[Math.floor(Math.random() * palette.length)] });
+  }
+  function burst(r) {
+    var radius = Math.min(rand(80, 140), W * 0.36), n = 64;
+    flashes.push({ x: r.x, y: r.y, color: r.color, life: 1, radius: radius * 0.6 });
+    for (var i = 0; i < n; i++) {
+      var a = i / n * Math.PI * 2 + rand(-0.06, 0.06);
+      var v = radius * 2.4 * (i % 2 ? rand(0.92, 1.02) : rand(0.55, 0.8));
+      sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color: r.color,
+        life: rand(1.2, 1.8), age: 0, size: rand(1.4, 2.3), tail: [] });
+    }
+  }
+  function frame(t) {
+    var dt = Math.min((t - last) / 1000 || 0, 0.05); last = t;
+    ctx.clearRect(0, 0, W, H);
+
+    wait -= dt;
+    if (wait <= 0) { launch(); wait = rand(0.6, 1.4); }
+
+    rockets = rockets.filter(function (r) {
+      r.vy += r.g * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      if (r.vy >= -30) { burst(r); return false; }
+      ctx.strokeStyle = "rgba(" + r.color + ",.45)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.vx * 0.03, r.y - r.vy * 0.03); ctx.stroke();
+      dot(r.x, r.y, 2.2, r.color, 1);
+      return true;
+    });
+
+    flashes = flashes.filter(function (f) {
+      f.life -= dt * 3.5;
+      if (f.life <= 0) return false;
+      var glow = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
+      glow.addColorStop(0, "rgba(" + f.color + "," + f.life * 0.35 + ")");
+      glow.addColorStop(1, "rgba(" + f.color + ",0)");
+      ctx.fillStyle = glow; ctx.fillRect(f.x - f.radius, f.y - f.radius, f.radius * 2, f.radius * 2);
+      return true;
+    });
+
+    var drag = Math.exp(-2.4 * dt);
+    sparks = sparks.filter(function (s) {
+      s.age += dt;
+      if (s.age >= s.life) return false;
+      s.tail.push([s.x, s.y]); if (s.tail.length > 12) s.tail.shift();
+      s.vx *= drag; s.vy = s.vy * drag + 55 * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      var alpha = Math.min(1, (1 - s.age / s.life) * 1.6);
+      for (var i = s.tail.length - 5, k = 1; i >= 0; i -= 5, k++) dot(s.tail[i][0], s.tail[i][1], s.size * (1 - k * 0.25), s.color, alpha * (0.5 / k));
+      dot(s.x, s.y, s.size, s.color, alpha);
+      return true;
+    });
+
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener("resize", resize);
+  resize();
+  requestAnimationFrame(frame);
 })();
 init();
 </script>
