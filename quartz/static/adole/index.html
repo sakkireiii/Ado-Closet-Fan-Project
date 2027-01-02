@@ -41,8 +41,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);
-  padding:10px 12px 20px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
-.wrap{max-width:980px;margin:0 auto}
+  padding:10px 12px max(48px,calc(env(safe-area-inset-bottom) + 32px))}
+.wrap{max-width:980px;margin:0 auto;padding-bottom:48px}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;border:none;background:none;padding:0}
 .i{width:18px;height:18px;display:block;flex:none;overflow:visible}
 .i use{pointer-events:none}
@@ -144,10 +144,25 @@ html.badapple .len:not(.cd){color:#fff;mix-blend-mode:difference}
 .notice-text{min-width:0}
 .notice-title{font:700 1.05rem var(--display);letter-spacing:.02em;color:var(--acc);margin-bottom:4px}
 .notice-msg{font:500 .9rem/1.45 var(--ui);color:var(--ink)}
-footer{max-width:560px;margin:20px auto 8px;text-align:center;color:var(--mute);font-size:.78rem;line-height:1.5}
+footer{max-width:560px;margin:20px auto 32px;text-align:center;color:var(--mute);font-size:.78rem;line-height:1.5}
 footer p{margin:0 0 4px}
 footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 footer strong{color:var(--ink)}
+footer .footer-links{
+  margin-top:12px;
+  font:500 .72rem/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  opacity:.65;letter-spacing:.01em
+}
+footer .footer-links strong{color:inherit;font-weight:600}
+footer .footer-links a{
+  color:#fff;
+  text-decoration:underline;
+  text-decoration-color:currentColor;
+  text-underline-offset:3px;
+  font-weight:600;
+}
+[data-theme="light"] footer .footer-links a{color:#000}
+footer .footer-links a:hover{text-decoration:underline}
 #toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
   background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;display:none;z-index:99;
   font-size:.88rem;white-space:nowrap;box-shadow:0 4px 16px #0006}
@@ -278,7 +293,7 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
 .pager .btn{height:36px;padding:0 12px;font-size:.85rem}
 .pager small{color:var(--mute);font-size:.8rem}
 @media(max-width:759px){
-  body{padding:8px 10px 16px}
+  body{padding:8px 10px 38px}
   header{padding:0 0 8px}
   .brand h1{font-size:1.5rem}
   .brand p{font-size:.75rem}
@@ -294,7 +309,7 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
   .field input,.btn{height:44px}
 }
 @media(min-width:760px){
-  body{padding:14px 16px 24px}
+  body{padding:14px 16px 38px}
   .brand h1{font-size:2.15rem}
   header{padding:4px 0 12px}
   .app{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
@@ -477,6 +492,13 @@ dialog::backdrop{background:#000;animation:bdIn .3s ease both;opacity:.65}
  <p><strong>Adole²</strong> is part of <a href="https://ado-closet-fan-project.pages.dev/" target="_blank" rel="noopener">Ado-Closet</a>, an unofficial Ado fan project.</p>
  <p>Inspired by the original <a href="https://guess.adobnb.uk" target="_blank" rel="noopener">Adole</a> (guess.adobnb.uk). Same daily-guess spirit, built separately for this site.</p>
  <p>Not affiliated with, endorsed by, or connected to Ado, Universal Music, Cloud Nine, or any other official party. No songs are available to download here. Please support Ado through her official releases.</p>
+ <p class="footer-links">
+  <strong>Adole²</strong> ·
+  <a href="https://discord.com/invite/ado1024" target="_blank" rel="noopener noreferrer">Ado Hangout</a> ·
+  <a href="https://youtube.com/@ado1024" target="_blank" rel="noopener noreferrer">YouTube</a> ·
+  <a href="https://ado.lnk.to/utattemita2" target="_blank" rel="noopener noreferrer">Utattemita Album 2</a> ·
+  <a href="https://www.nicovideo.jp/user/39170211" target="_blank" rel="noopener noreferrer">NicoNico Douga</a>
+ </p>
 </footer>
 </div>
 
